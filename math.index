@@ -1,0 +1,895 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>公主與青蛙：沼澤數學大冒險 (小一數學)</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: 圓潤易讀且適合低年級的字體 -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Zen+Maru+Gothic:wght@500;700;900&display=swap" rel="stylesheet">
+
+  <style>
+    body {
+      font-family: 'Zen Maru Gothic', 'Fredoka', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    /* 螢火蟲動態畫布 */
+    #fireflyCanvas {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 5;
+    }
+    /* 沼澤童話微光卡片 */
+    .bayou-card {
+      background: rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 3px solid rgba(134, 239, 172, 0.7);
+      box-shadow: 0 16px 36px -8px rgba(19, 78, 74, 0.25), 0 0 20px rgba(187, 247, 208, 0.6);
+    }
+    /* 閃亮互動按鈕 */
+    .magic-btn {
+      transition: all 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .magic-btn:hover {
+      transform: translateY(-3px) scale(1.02);
+    }
+    .magic-btn:active {
+      transform: translateY(1px) scale(0.98);
+    }
+    /* 注音輔助字體樣式 */
+    .ruby-text rt {
+      font-size: 0.65em;
+      color: #047857;
+      font-weight: 700;
+    }
+  </style>
+</head>
+<body class="bg-gradient-to-b from-[#062c22] via-[#0f4a3c] to-[#134e4a] min-h-screen text-slate-800 relative pb-16">
+  <!-- 沼澤漂浮螢火蟲畫布 -->
+  <canvas id="fireflyCanvas"></canvas>
+
+  <!-- 頂部資訊列與計分 -->
+  <header class="sticky top-0 z-30 bg-[#042018]/85 backdrop-blur-md border-b border-emerald-500/40 px-4 py-3 shadow-lg">
+    <div class="max-w-4xl mx-auto flex flex-wrap items-center justify-between gap-3">
+      <!-- 標題與青蛙圖示 -->
+      <div class="flex items-center space-x-3">
+        <div class="w-12 h-12 rounded-2xl bg-gradient-to-tr from-emerald-400 via-lime-300 to-amber-200 flex items-center justify-center shadow-lg shadow-emerald-500/40 text-3xl animate-bounce">
+          🐸
+        </div>
+        <div>
+          <h1 class="text-xl md:text-2xl font-black text-white tracking-wide flex items-center gap-1.5">
+            <span>蒂安娜的沼澤數學大冒險</span>
+            <span class="text-xs bg-lime-500 text-emerald-950 px-2 py-0.5 rounded-full font-black">國小一年級</span>
+          </h1>
+          <p class="text-xs text-emerald-200 font-bold">形狀數數 • 數字分合 • 鱷魚比大小 • 認識曲面與平面</p>
+        </div>
+      </div>
+
+      <!-- 分數與音效切換 -->
+      <div class="flex items-center gap-3">
+        <div class="flex items-center bg-emerald-950/80 border-2 border-lime-400/60 px-4 py-1.5 rounded-2xl text-white font-black shadow-inner">
+          <span class="text-yellow-300 text-xl mr-1.5">✨</span>
+          <span class="text-xs text-lime-200 mr-1.5">金色睡蓮星:</span>
+          <span id="scoreDisplay" class="text-2xl text-yellow-300 font-black">0</span>
+          <span class="text-xs text-emerald-300 ml-1">分</span>
+        </div>
+        <button id="soundToggle" class="w-10 h-10 rounded-2xl bg-emerald-900 hover:bg-emerald-800 text-lime-300 border border-lime-400/40 flex items-center justify-center transition active:scale-95 shadow" title="開啟/關閉音效">
+          🔊
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-4xl mx-auto px-4 mt-6 z-20 relative">
+
+    <!-- 故事引言卡片 -->
+    <div class="bayou-card rounded-3xl p-5 md:p-6 mb-6 flex flex-col sm:flex-row items-center gap-5 border-4 border-lime-200">
+      <div class="relative w-24 h-24 sm:w-28 sm:h-28 flex-shrink-0 bg-gradient-to-br from-emerald-300 via-lime-200 to-amber-200 rounded-3xl p-1 shadow-md flex items-center justify-center text-5xl">
+        👸🏽
+        <span class="absolute -bottom-2 -right-1 text-3xl">🪷</span>
+      </div>
+      <div class="flex-1 text-center sm:text-left">
+        <h2 class="text-xl md:text-2xl font-black text-emerald-950">
+          歡迎來到紐奧良沼澤！幫蒂安娜公主解開魔法！
+        </h2>
+        <p class="text-slate-600 mt-1.5 font-bold leading-relaxed text-sm md:text-base">
+          萊文王子變成了小青蛙，螢火蟲雷蒙（Ray）與吹爵士樂的鱷魚路易（Louis）正在等待你的數學力量！完成 4 大數學考驗，一起收集金色睡蓮，煮出最棒的秋葵濃湯吧！
+        </p>
+      </div>
+    </div>
+
+    <!-- 四大主題切換頁籤 -->
+    <div class="grid grid-cols-2 md:grid-cols-4 gap-2 mb-6 p-2 bg-emerald-950/70 backdrop-blur-md rounded-3xl border-2 border-emerald-400/40">
+      <button onclick="switchTab('tab1')" id="tabBtn-tab1" class="py-3 px-2 rounded-2xl text-xs md:text-sm font-black transition-all bg-gradient-to-r from-emerald-500 to-lime-500 text-white shadow-lg flex items-center justify-center gap-1.5">
+        <span>🔺 1. 形狀數幾個</span>
+      </button>
+      <button onclick="switchTab('tab2')" id="tabBtn-tab2" class="py-3 px-2 rounded-2xl text-xs md:text-sm font-black transition-all text-lime-200 hover:text-white hover:bg-white/10 flex items-center justify-center gap-1.5">
+        <span>🪷 2. 數字分與合</span>
+      </button>
+      <button onclick="switchTab('tab3')" id="tabBtn-tab3" class="py-3 px-2 rounded-2xl text-xs md:text-sm font-black transition-all text-lime-200 hover:text-white hover:bg-white/10 flex items-center justify-center gap-1.5">
+        <span>🐊 3. 鱷魚比大小</span>
+      </button>
+      <button onclick="switchTab('tab4')" id="tabBtn-tab4" class="py-3 px-2 rounded-2xl text-xs md:text-sm font-black transition-all text-lime-200 hover:text-white hover:bg-white/10 flex items-center justify-center gap-1.5">
+        <span>⚽ 4. 曲面與平面</span>
+      </button>
+    </div>
+
+    <!-- 關卡一：形狀數幾個 (Shape Counting) -->
+    <section id="tab1" class="space-y-5">
+      <div class="bayou-card rounded-3xl p-5 md:p-7">
+        <div class="flex items-center justify-between pb-3 border-b-2 border-emerald-100">
+          <div>
+            <span class="text-xs font-black uppercase text-emerald-800 bg-emerald-100 px-3 py-1 rounded-full">第 1 關 · 幾何圖形辨識</span>
+            <h3 class="text-2xl font-black text-emerald-950 mt-1">沼澤餐廳的形狀拼盤：數數看各有幾個？</h3>
+          </div>
+          <span class="text-3xl">🍲</span>
+        </div>
+        <p class="text-sm font-bold text-slate-600 mt-2">
+          蒂安娜在做美味的貝涅甜甜圈與餐具！觀察下方畫布裡的圖案，數出<strong class="text-rose-600">圓形</strong>、<strong class="text-blue-600">三角形</strong>、<strong class="text-amber-600">正方形</strong>各有幾個呢？
+        </p>
+
+        <!-- 形狀展示大展板 -->
+        <div id="shapeBoard" class="my-5 p-5 bg-gradient-to-br from-emerald-50 to-lime-50 rounded-3xl border-3 border-emerald-200 shadow-inner flex flex-wrap items-center justify-around gap-4 min-h-[160px]">
+          <!-- 形狀將由 JavaScript 繪製動態注入 -->
+        </div>
+
+        <!-- 答題輸入區域 -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2">
+          <!-- 圓形 -->
+          <div class="bg-rose-50 border-2 border-rose-200 p-4 rounded-2xl text-center">
+            <div class="w-10 h-10 bg-rose-500 rounded-full mx-auto mb-2 shadow"></div>
+            <p class="font-black text-rose-950 text-base">圓形有幾個？</p>
+            <div class="flex items-center justify-center gap-2 mt-2">
+              <button onclick="changeShapeAnswer('circle', -1)" class="w-8 h-8 rounded-lg bg-rose-200 text-rose-800 font-black text-lg">-</button>
+              <span id="ans-circle" class="w-10 text-xl font-black text-rose-700">0</span>
+              <button onclick="changeShapeAnswer('circle', 1)" class="w-8 h-8 rounded-lg bg-rose-200 text-rose-800 font-black text-lg">+</button>
+            </div>
+          </div>
+          <!-- 三角形 -->
+          <div class="bg-blue-50 border-2 border-blue-200 p-4 rounded-2xl text-center">
+            <div class="w-0 h-0 border-l-[18px] border-l-transparent border-r-[18px] border-r-transparent border-b-[32px] border-b-blue-500 mx-auto mb-2"></div>
+            <p class="font-black text-blue-950 text-base">三角形有幾個？</p>
+            <div class="flex items-center justify-center gap-2 mt-2">
+              <button onclick="changeShapeAnswer('triangle', -1)" class="w-8 h-8 rounded-lg bg-blue-200 text-blue-800 font-black text-lg">-</button>
+              <span id="ans-triangle" class="w-10 text-xl font-black text-blue-700">0</span>
+              <button onclick="changeShapeAnswer('triangle', 1)" class="w-8 h-8 rounded-lg bg-blue-200 text-blue-800 font-black text-lg">+</button>
+            </div>
+          </div>
+          <!-- 正方形 -->
+          <div class="bg-amber-50 border-2 border-amber-200 p-4 rounded-2xl text-center">
+            <div class="w-9 h-9 bg-amber-500 rounded-lg mx-auto mb-2 shadow"></div>
+            <p class="font-black text-amber-950 text-base">正方形有幾個？</p>
+            <div class="flex items-center justify-center gap-2 mt-2">
+              <button onclick="changeShapeAnswer('square', -1)" class="w-8 h-8 rounded-lg bg-amber-200 text-amber-800 font-black text-lg">-</button>
+              <span id="ans-square" class="w-10 text-xl font-black text-amber-700">0</span>
+              <button onclick="changeShapeAnswer('square', 1)" class="w-8 h-8 rounded-lg bg-amber-200 text-amber-800 font-black text-lg">+</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="mt-6 flex flex-wrap justify-between items-center gap-3">
+          <button onclick="refreshShapeQuest()" class="px-4 py-2 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-black text-sm">
+            🔄 換一組形狀題目
+          </button>
+          <button onclick="checkShapeAnswer()" class="magic-btn px-7 py-3 rounded-2xl bg-gradient-to-r from-emerald-600 to-lime-600 hover:from-emerald-500 hover:to-lime-500 text-white font-black text-base shadow-lg">
+            檢查答案 🪷
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 關卡二：數字分與合 (Number Bonds: 10以內分合) -->
+    <section id="tab2" class="hidden space-y-5">
+      <div class="bayou-card rounded-3xl p-5 md:p-7">
+        <div class="flex items-center justify-between pb-3 border-b-2 border-emerald-100">
+          <div>
+            <span class="text-xs font-black uppercase text-amber-800 bg-amber-100 px-3 py-1 rounded-full">第 2 關 · 數字分與合模型</span>
+            <h3 class="text-2xl font-black text-emerald-950 mt-1">螢火蟲雷蒙的荷葉分合樹</h3>
+          </div>
+          <span class="text-3xl">💡</span>
+        </div>
+        <p class="text-sm font-bold text-slate-600 mt-2">
+          螢火蟲雷蒙要為最美麗的星星艾文潔琳（Evangeline）點亮燈火！依照分合樹模型，選出問號 <span class="text-emerald-700 font-black">【 ？ 】</span> 裡的數字是多少？
+        </p>
+
+        <!-- 分合樹視覺畫布 -->
+        <div class="my-6 p-6 bg-gradient-to-b from-emerald-900/10 to-teal-900/15 rounded-3xl border-2 border-lime-300 flex flex-col items-center">
+          <!-- 上方總數節點 -->
+          <div id="bondTotal" class="w-20 h-20 rounded-full bg-gradient-to-tr from-amber-400 to-yellow-200 text-amber-950 text-3xl font-black flex items-center justify-center shadow-lg border-4 border-amber-300">
+            7
+          </div>
+
+          <!-- 連接分支線 -->
+          <div class="w-48 h-8 flex justify-between items-center relative my-1">
+            <div class="w-1/2 h-full border-r-4 border-t-4 border-emerald-600 rounded-tr-3xl transform -rotate-12 origin-bottom-right"></div>
+            <div class="w-1/2 h-full border-l-4 border-t-4 border-emerald-600 rounded-tl-3xl transform rotate-12 origin-bottom-left"></div>
+          </div>
+
+          <!-- 下方兩個分支部分節點 -->
+          <div class="flex justify-between w-64 md:w-80 px-2 mt-1">
+            <!-- 左部分 -->
+            <div class="flex flex-col items-center">
+              <div id="bondPart1" class="w-16 h-16 rounded-full bg-emerald-600 text-white text-2xl font-black flex items-center justify-center shadow-md border-3 border-emerald-300">
+                3
+              </div>
+              <span class="text-xs font-black text-emerald-900 mt-1">部分 (Part)</span>
+            </div>
+            <!-- 右部分 (待答或已知) -->
+            <div class="flex flex-col items-center">
+              <div id="bondPart2" class="w-16 h-16 rounded-full bg-rose-500 text-yellow-200 text-3xl font-black flex items-center justify-center shadow-lg border-4 border-rose-200 animate-pulse">
+                ?
+              </div>
+              <span class="text-xs font-black text-emerald-900 mt-1">填入這裡</span>
+            </div>
+          </div>
+
+          <!-- 動態螢火蟲圖例輔助 -->
+          <div id="fireflyCounters" class="mt-6 flex flex-wrap justify-center gap-2 p-3 bg-white/70 rounded-2xl border border-emerald-200">
+            <!-- 注入圖解圓點 -->
+          </div>
+        </div>
+
+        <!-- 數字選項按鈕 (0 ~ 10) -->
+        <p class="text-center font-black text-emerald-950 mb-2">請點擊正確的數字：</p>
+        <div id="bondOptionButtons" class="flex flex-wrap justify-center gap-2 max-w-lg mx-auto">
+          <!-- 0 到 10 數字按鈕 -->
+        </div>
+
+        <div class="mt-6 flex justify-center">
+          <button onclick="nextBondQuest()" class="magic-btn px-6 py-2.5 rounded-2xl bg-amber-500 hover:bg-amber-400 text-amber-950 font-black text-sm shadow">
+            ✨ 下一題分合挑戰
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 關卡三：鱷魚路易比大小 (Comparing Numbers: >, <, =) -->
+    <section id="tab3" class="hidden space-y-5">
+      <div class="bayou-card rounded-3xl p-5 md:p-7">
+        <div class="flex items-center justify-between pb-3 border-b-2 border-emerald-100">
+          <div>
+            <span class="text-xs font-black uppercase text-teal-800 bg-teal-100 px-3 py-1 rounded-full">第 3 關 · 數字比大小與符號</span>
+            <h3 class="text-2xl font-black text-emerald-950 mt-1">鱷魚路易愛吃大數字：比較大小！</h3>
+          </div>
+          <span class="text-3xl">🎷</span>
+        </div>
+        <p class="text-sm font-bold text-slate-600 mt-2">
+          路易是隻會吹小號的善良大鱷魚，鱷魚的大嘴巴總是喜歡朝向「比較大」的那一邊！如果兩邊一樣多，就要請出等號「＝」唷！
+        </p>
+
+        <!-- 兩數對比互動台 -->
+        <div class="my-8 p-6 bg-gradient-to-r from-emerald-100 via-lime-100 to-teal-100 rounded-3xl border-3 border-emerald-300 shadow-md flex flex-col sm:flex-row items-center justify-around gap-6">
+          <!-- 左邊數字卡 -->
+          <div class="flex flex-col items-center">
+            <div class="w-24 h-28 bg-white rounded-2xl border-4 border-emerald-500 shadow-lg flex items-center justify-center">
+              <span id="compareNumLeft" class="text-5xl font-black text-emerald-800">8</span>
+            </div>
+            <!-- 左邊圖元計數輔助 (荷葉/水滴) -->
+            <div id="compareDotsLeft" class="flex flex-wrap justify-center gap-1 max-w-[120px] mt-2"></div>
+          </div>
+
+          <!-- 中間符號放置框 -->
+          <div class="flex flex-col items-center">
+            <div id="compareResultBox" class="w-20 h-20 bg-amber-400 border-4 border-dashed border-amber-600 rounded-2xl flex items-center justify-center text-4xl font-black text-amber-950 shadow-inner">
+              ?
+            </div>
+            <span class="text-xs font-black text-emerald-800 mt-2">鱷魚的大嘴巴朝向誰？</span>
+          </div>
+
+          <!-- 右邊數字卡 -->
+          <div class="flex flex-col items-center">
+            <div class="w-24 h-28 bg-white rounded-2xl border-4 border-emerald-500 shadow-lg flex items-center justify-center">
+              <span id="compareNumRight" class="text-5xl font-black text-emerald-800">5</span>
+            </div>
+            <!-- 右邊圖元計數輔助 -->
+            <div id="compareDotsRight" class="flex flex-wrap justify-center gap-1 max-w-[120px] mt-2"></div>
+          </div>
+        </div>
+
+        <!-- 選擇符號按鈕 -->
+        <div class="flex justify-center items-center gap-4 max-w-md mx-auto">
+          <button onclick="submitComparison('>')" class="magic-btn flex-1 py-4 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-black text-3xl shadow-lg border-b-4 border-emerald-800">
+            &gt;
+            <span class="block text-xs font-bold text-emerald-100 mt-1">大於 (左邊大)</span>
+          </button>
+          <button onclick="submitComparison('=')" class="magic-btn flex-1 py-4 rounded-2xl bg-amber-500 hover:bg-amber-400 text-amber-950 font-black text-3xl shadow-lg border-b-4 border-amber-700">
+            =
+            <span class="block text-xs font-bold text-amber-900 mt-1">等於 (一樣多)</span>
+          </button>
+          <button onclick="submitComparison('<')" class="magic-btn flex-1 py-4 rounded-2xl bg-teal-600 hover:bg-teal-500 text-white font-black text-3xl shadow-lg border-b-4 border-teal-800">
+            &lt;
+            <span class="block text-xs font-bold text-teal-100 mt-1">小於 (右邊大)</span>
+          </button>
+        </div>
+
+        <div class="mt-6 flex justify-center">
+          <button onclick="refreshCompareQuest()" class="px-5 py-2 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-black text-sm">
+            🔄 換一組數字比大小
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 關卡四：認識平面與曲面 (Flat Surface vs Curved Surface) -->
+    <section id="tab4" class="hidden space-y-5">
+      <div class="bayou-card rounded-3xl p-5 md:p-7">
+        <div class="flex items-center justify-between pb-3 border-b-2 border-emerald-100">
+          <div>
+            <span class="text-xs font-black uppercase text-purple-800 bg-purple-100 px-3 py-1 rounded-full">第 4 關 · 形體特徵直觀認識</span>
+            <h3 class="text-2xl font-black text-emerald-950 mt-1">小青蛙滾動大考驗：認識「曲面」與「平面」</h3>
+          </div>
+          <span class="text-3xl">⚽</span>
+        </div>
+        
+        <!-- 觀念提示小卡 -->
+        <div class="my-3 p-4 bg-lime-100/70 border-2 border-lime-300 rounded-2xl text-xs md:text-sm text-emerald-900 font-bold space-y-1">
+          <p>💡 <strong class="text-emerald-800">平平的面（平面）</strong>：像桌面或積木一樣，可以平平穩穩地堆疊起來，推動時會「滑動」。</p>
+          <p>💡 <strong class="text-purple-700">彎彎的面（曲面）</strong>：像皮球或圓罐子的身子，圓圓彎彎的，推動時會「滾動」！</p>
+        </div>
+
+        <!-- 題目情境卡片 -->
+        <div class="my-6 p-6 bg-gradient-to-br from-purple-50 via-pink-50 to-emerald-50 rounded-3xl border-3 border-purple-200 text-center">
+          <div id="solidGraphicContainer" class="w-32 h-32 mx-auto flex items-center justify-center text-7xl mb-3 drop-shadow">
+            🏀
+          </div>
+          <h4 id="solidNameText" class="text-2xl font-black text-purple-950 mb-1">籃球 (球體)</h4>
+          <p id="solidDescText" class="text-sm font-bold text-slate-600 mb-6">球的表面摸起來彎彎圓圓的，它在斜坡上會骨碌骨碌地滾動！</p>
+
+          <p class="font-black text-emerald-950 text-base mb-4">請問這個物體具有哪種「面」？</p>
+          
+          <!-- 選項按鈕 -->
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 max-w-lg mx-auto">
+            <button onclick="checkSurfaceAnswer('curved')" class="magic-btn p-3.5 rounded-2xl bg-purple-600 hover:bg-purple-500 text-white font-black text-sm sm:text-base shadow">
+              🌀 只有「曲面」<br><span class="text-xs opacity-80">(全部都是彎彎的面)</span>
+            </button>
+            <button onclick="checkSurfaceAnswer('both')" class="magic-btn p-3.5 rounded-2xl bg-teal-600 hover:bg-teal-500 text-white font-black text-sm sm:text-base shadow">
+              ✨ 兩者都有<br><span class="text-xs opacity-80">(有平平的也有彎彎的面)</span>
+            </button>
+            <button onclick="checkSurfaceAnswer('flat')" class="magic-btn p-3.5 rounded-2xl bg-amber-600 hover:bg-amber-500 text-white font-black text-sm sm:text-base shadow">
+              📦 只有「平面」<br><span class="text-xs opacity-80">(全部都是平平的面)</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="flex justify-between items-center">
+          <span id="surfaceProgressText" class="text-xs font-black text-emerald-800">進度: 題 1 / 5</span>
+          <button onclick="nextSurfaceQuest()" class="magic-btn px-5 py-2.5 rounded-2xl bg-purple-700 hover:bg-purple-600 text-white font-black text-sm shadow">
+            下一題物體考驗 ➔
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 通關勝利彈跳視窗 -->
+    <div id="celebrationModal" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 flex items-center justify-center hidden p-4">
+      <div class="bayou-card rounded-3xl max-w-md w-full p-6 text-center transform scale-95 transition-all duration-300 border-4 border-yellow-300">
+        <div class="w-24 h-24 bg-gradient-to-tr from-yellow-300 via-amber-400 to-lime-300 rounded-full flex items-center justify-center mx-auto text-5xl shadow-xl shadow-amber-500/40 animate-bounce">
+          👑
+        </div>
+        <h3 class="text-2xl md:text-3xl font-black text-emerald-950 mt-4">紐奧良皇家數學大師！</h3>
+        <p class="text-sm font-bold text-emerald-800 mt-2">
+          哇！萊文王子的魔法解除了！蒂安娜公主的夢想餐廳正式開張，沼澤裡響起了最歡樂的爵士樂！
+        </p>
+
+        <div class="my-5 p-4 bg-emerald-50 rounded-2xl border-2 border-emerald-300">
+          <p class="text-xs text-slate-500 font-bold uppercase">總榮譽積分</p>
+          <p class="text-4xl font-black text-emerald-700 mt-1"><span id="finalScoreVal">100</span> 分 🌟</p>
+          <p class="text-xs text-amber-700 font-black mt-1">獲頒：金色睡蓮數學勳章 🪷</p>
+        </div>
+
+        <div class="flex gap-3">
+          <button onclick="closeModal()" class="flex-1 py-3 bg-slate-100 hover:bg-slate-200 text-slate-700 font-black rounded-xl transition">
+            繼續練習
+          </button>
+          <button onclick="restartGame()" class="flex-1 py-3 bg-gradient-to-r from-emerald-600 to-lime-600 text-white font-black rounded-xl shadow-lg hover:from-emerald-500 hover:to-lime-500 transition">
+            重頭玩一次 🐸
+          </button>
+        </div>
+      </div>
+    </div>
+
+  </main>
+
+  <script>
+    /* ========================================================
+       1. WEB AUDIO API 合成音效 (無需依賴外部 MP3 資源)
+       ======================================================== */
+    let audioCtx = null;
+    let isSoundOn = true;
+
+    function initAudio() {
+      if (!audioCtx) {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      }
+    }
+
+    function playSound(type) {
+      if (!isSoundOn) return;
+      initAudio();
+      if (!audioCtx) return;
+
+      const now = audioCtx.currentTime;
+
+      if (type === 'correct' || type === 'sparkle') {
+        // 沼澤仙子魔法水滴與鐘聲
+        const notes = [523.25, 659.25, 783.99, 1046.5]; // C5, E5, G5, C6
+        notes.forEach((freq, i) => {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(freq, now + i * 0.08);
+
+          gain.gain.setValueAtTime(0, now + i * 0.08);
+          gain.gain.linearRampToValueAtTime(0.2, now + i * 0.08 + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.08 + 0.35);
+
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now + i * 0.08);
+          osc.stop(now + i * 0.08 + 0.35);
+        });
+      } else if (type === 'croak') {
+        // 青蛙咕嚕叫 (小音調滑音)
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(140, now);
+        osc.frequency.linearRampToValueAtTime(80, now + 0.15);
+        osc.frequency.linearRampToValueAtTime(120, now + 0.25);
+
+        gain.gain.setValueAtTime(0.25, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
+
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(now);
+        osc.stop(now + 0.28);
+      } else if (type === 'wrong') {
+        // 水波悶音 (錯誤提示)
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(180, now);
+        osc.frequency.exponentialRampToValueAtTime(90, now + 0.25);
+
+        gain.gain.setValueAtTime(0.25, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
+
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(now);
+        osc.stop(now + 0.25);
+      } else if (type === 'fanfare') {
+        // 爵士號角通關歡慶音
+        const jazzChord = [392.00, 493.88, 587.33, 698.46, 783.99]; // G7 chord
+        jazzChord.forEach((freq, idx) => {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(freq, now + idx * 0.1);
+          gain.gain.setValueAtTime(0.22, now + idx * 0.1);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.1 + 0.6);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now + idx * 0.1);
+          osc.stop(now + idx * 0.1 + 0.6);
+        });
+      }
+    }
+
+    document.getElementById('soundToggle').addEventListener('click', function() {
+      isSoundOn = !isSoundOn;
+      this.textContent = isSoundOn ? '🔊' : '🔇';
+      this.classList.toggle('opacity-60', !isSoundOn);
+    });
+
+    /* ========================================================
+       2. CANVAS 沼澤螢火蟲飄動特效
+       ======================================================== */
+    const canvas = document.getElementById('fireflyCanvas');
+    const ctx = canvas.getContext('2d');
+    let width = window.innerWidth;
+    let height = window.innerHeight;
+    canvas.width = width;
+    canvas.height = height;
+
+    const fireflies = [];
+    const totalFireflies = 35;
+
+    for (let i = 0; i < totalFireflies; i++) {
+      fireflies.push({
+        x: Math.random() * width,
+        y: Math.random() * height,
+        r: Math.random() * 3 + 2,
+        speedX: (Math.random() - 0.5) * 0.8,
+        speedY: (Math.random() - 0.5) * 0.8,
+        alpha: Math.random(),
+        glowSpeed: Math.random() * 0.04 + 0.01
+      });
+    }
+
+    function animateFireflies() {
+      ctx.clearRect(0, 0, width, height);
+
+      fireflies.forEach(f => {
+        f.x += f.speedX;
+        f.y += f.speedY;
+        f.alpha += f.glowSpeed;
+
+        if (f.alpha > 1 || f.alpha < 0.2) {
+          f.glowSpeed = -f.glowSpeed;
+        }
+
+        if (f.x < 0) f.x = width;
+        if (f.x > width) f.x = 0;
+        if (f.y < 0) f.y = height;
+        if (f.y > height) f.y = 0;
+
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(253, 224, 71, ${Math.max(0.1, f.alpha)})`;
+        ctx.shadowColor = '#facc15';
+        ctx.shadowBlur = 12;
+        ctx.fill();
+        ctx.restore();
+      });
+
+      requestAnimationFrame(animateFireflies);
+    }
+
+    window.addEventListener('resize', () => {
+      width = window.innerWidth;
+      height = window.innerHeight;
+      canvas.width = width;
+      canvas.height = height;
+    });
+
+    /* ========================================================
+       3. 關卡一：形狀數一數 (Shapes Counting)
+       ======================================================== */
+    let currentShapeCounts = { circle: 0, triangle: 0, square: 0 };
+    let userShapeInputs = { circle: 0, triangle: 0, square: 0 };
+
+    function refreshShapeQuest() {
+      playSound('croak');
+      const board = document.getElementById('shapeBoard');
+      board.innerHTML = '';
+
+      // 隨機生成 2~5 個圓形、2~5 個三角形、2~5 個正方形
+      const cCount = Math.floor(Math.random() * 4) + 2;
+      const tCount = Math.floor(Math.random() * 4) + 2;
+      const sCount = Math.floor(Math.random() * 4) + 2;
+
+      currentShapeCounts = { circle: cCount, triangle: tCount, square: sCount };
+      userShapeInputs = { circle: 0, triangle: 0, square: 0 };
+      updateShapeInputDisplays();
+
+      // 打亂形狀順序展示
+      let shapeList = [];
+      for (let i = 0; i < cCount; i++) shapeList.push('circle');
+      for (let i = 0; i < tCount; i++) shapeList.push('triangle');
+      for (let i = 0; i < sCount; i++) shapeList.push('square');
+
+      shapeList.sort(() => Math.random() - 0.5);
+
+      shapeList.forEach(shape => {
+        const item = document.createElement('div');
+        item.className = 'transition-transform hover:scale-125 duration-200 cursor-pointer p-1';
+        item.onclick = () => playSound('sparkle');
+
+        if (shape === 'circle') {
+          item.innerHTML = '<div class="w-12 h-12 bg-rose-500 rounded-full shadow-md flex items-center justify-center text-white text-xs font-black">圓</div>';
+        } else if (shape === 'triangle') {
+          item.innerHTML = '<div class="w-0 h-0 border-l-[24px] border-l-transparent border-r-[24px] border-r-transparent border-b-[42px] border-b-blue-500 drop-shadow flex items-center justify-center"></div>';
+        } else if (shape === 'square') {
+          item.innerHTML = '<div class="w-11 h-11 bg-amber-500 rounded-xl shadow-md flex items-center justify-center text-white text-xs font-black">正方</div>';
+        }
+        board.appendChild(item);
+      });
+    }
+
+    function changeShapeAnswer(type, delta) {
+      playSound('sparkle');
+      userShapeInputs[type] = Math.max(0, Math.min(15, userShapeInputs[type] + delta));
+      updateShapeInputDisplays();
+    }
+
+    function updateShapeInputDisplays() {
+      document.getElementById('ans-circle').textContent = userShapeInputs.circle;
+      document.getElementById('ans-triangle').textContent = userShapeInputs.triangle;
+      document.getElementById('ans-square').textContent = userShapeInputs.square;
+    }
+
+    function checkShapeAnswer() {
+      const isCircleRight = userShapeInputs.circle === currentShapeCounts.circle;
+      const isTriangleRight = userShapeInputs.triangle === currentShapeCounts.triangle;
+      const isSquareRight = userShapeInputs.square === currentShapeCounts.square;
+
+      if (isCircleRight && isTriangleRight && isSquareRight) {
+        playSound('correct');
+        addScore(25);
+        showCustomAlert('太棒了！答對了！', `圓形 ${currentShapeCounts.circle} 個、三角形 ${currentShapeCounts.triangle} 個、正方形 ${currentShapeCounts.square} 個！你獲得了 25 點睡蓮魔力！`);
+      } else {
+        playSound('wrong');
+        showCustomAlert('再數數看喔！', '請仔細數一數盤子裡的每一種形狀，記得每種形狀都要數清楚唷！');
+      }
+    }
+
+    /* ========================================================
+       4. 關卡二：數字分與合 (Number Bonds: 分解與合成)
+       ======================================================== */
+    let bondTarget = { total: 7, part1: 3, part2: 4, missing: 'part2' };
+
+    function nextBondQuest() {
+      playSound('croak');
+      // 隨機總數 3 到 10
+      const total = Math.floor(Math.random() * 8) + 3;
+      // 分解為兩個部分
+      const part1 = Math.floor(Math.random() * (total - 1)) + 1;
+      const part2 = total - part1;
+
+      // 隨機指定哪一個是未知數 (?)
+      const missingType = Math.random() > 0.5 ? 'part2' : 'total';
+      bondTarget = { total, part1, part2, missing: missingType };
+
+      const totalElem = document.getElementById('bondTotal');
+      const p1Elem = document.getElementById('bondPart1');
+      const p2Elem = document.getElementById('bondPart2');
+
+      if (missingType === 'part2') {
+        totalElem.textContent = total;
+        p1Elem.textContent = part1;
+        p2Elem.textContent = '?';
+        p2Elem.className = 'w-16 h-16 rounded-full bg-rose-500 text-yellow-200 text-3xl font-black flex items-center justify-center shadow-lg border-4 border-rose-200 animate-pulse';
+      } else {
+        totalElem.textContent = '?';
+        totalElem.className = 'w-20 h-20 rounded-full bg-rose-500 text-yellow-200 text-4xl font-black flex items-center justify-center shadow-lg border-4 border-rose-200 animate-pulse';
+        p1Elem.textContent = part1;
+        p2Elem.textContent = part2;
+        p2Elem.className = 'w-16 h-16 rounded-full bg-emerald-600 text-white text-2xl font-black flex items-center justify-center shadow-md border-3 border-emerald-300';
+      }
+
+      // 生成螢火蟲點點圖例，輔助理解
+      const counterBox = document.getElementById('fireflyCounters');
+      counterBox.innerHTML = '';
+      for (let i = 0; i < total; i++) {
+        const dot = document.createElement('span');
+        dot.className = 'text-xl drop-shadow';
+        dot.textContent = '💡';
+        counterBox.appendChild(dot);
+      }
+
+      // 生成 0~10 的選擇按鈕
+      renderBondButtons();
+    }
+
+    function renderBondButtons() {
+      const container = document.getElementById('bondOptionButtons');
+      container.innerHTML = '';
+      for (let i = 0; i <= 10; i++) {
+        const btn = document.createElement('button');
+        btn.className = 'w-11 h-11 rounded-2xl bg-white hover:bg-lime-200 text-emerald-950 font-black text-xl shadow-md border-2 border-emerald-300 transition-transform active:scale-95';
+        btn.textContent = i;
+        btn.onclick = () => submitBondAnswer(i);
+        container.appendChild(btn);
+      }
+    }
+
+    function submitBondAnswer(chosenVal) {
+      let expected = (bondTarget.missing === 'part2') ? bondTarget.part2 : bondTarget.total;
+
+      if (chosenVal === expected) {
+        playSound('correct');
+        addScore(25);
+        showCustomAlert('太聰明了！', `答對了！${bondTarget.total} 可以分成 ${bondTarget.part1} 和 ${bondTarget.part2}！`);
+        nextBondQuest();
+      } else {
+        playSound('wrong');
+        showCustomAlert('再想想看喔！', `想一想：${bondTarget.part1} 加上多少會等於 ${bondTarget.total} 呢？看下方的螢火蟲點點數數看！`);
+      }
+    }
+
+    /* ========================================================
+       5. 關卡三：鱷魚路易比大小 (Comparing Numbers)
+       ======================================================== */
+    let compareLeft = 6;
+    let compareRight = 4;
+
+    function refreshCompareQuest() {
+      playSound('croak');
+      compareLeft = Math.floor(Math.random() * 11);
+      // 30% 機率兩者相等
+      if (Math.random() < 0.3) {
+        compareRight = compareLeft;
+      } else {
+        compareRight = Math.floor(Math.random() * 11);
+      }
+
+      document.getElementById('compareNumLeft').textContent = compareLeft;
+      document.getElementById('compareNumRight').textContent = compareRight;
+      document.getElementById('compareResultBox').textContent = '?';
+
+      // 渲染荷葉圖元計數輔助
+      renderCompareDots('compareDotsLeft', compareLeft, '🪷');
+      renderCompareDots('compareDotsRight', compareRight, '🪷');
+    }
+
+    function renderCompareDots(elemId, count, emoji) {
+      const el = document.getElementById(elemId);
+      el.innerHTML = '';
+      for (let i = 0; i < count; i++) {
+        const span = document.createElement('span');
+        span.className = 'text-xs';
+        span.textContent = emoji;
+        el.appendChild(span);
+      }
+    }
+
+    function submitComparison(symbol) {
+      let correctSymbol = '=';
+      if (compareLeft > compareRight) correctSymbol = '>';
+      else if (compareLeft < compareRight) correctSymbol = '<';
+
+      document.getElementById('compareResultBox').textContent = symbol;
+
+      if (symbol === correctSymbol) {
+        playSound('correct');
+        addScore(25);
+        showCustomAlert('答對了！鱷魚路易很開心！', `${compareLeft} ${symbol} ${compareRight} 是完全正確的！`);
+        setTimeout(refreshCompareQuest, 1000);
+      } else {
+        playSound('wrong');
+        showCustomAlert('鱷魚大嘴巴開錯方向囉！', `鱷魚的大嘴巴最喜歡朝向「比較大」的數字喔！再試一次看看！`);
+      }
+    }
+
+    /* ========================================================
+       6. 關卡四：認識曲面與平面 (Flat vs Curved Surface)
+       ======================================================== */
+    const solidQuestions = [
+      {
+        name: '足球與籃球 (球體)',
+        graphic: '⚽',
+        desc: '球體的表面摸起來圓滑滑的，到處都是彎彎的，在斜坡上一推就會骨碌骨碌地滾走！',
+        correct: 'curved' // 只有曲面
+      },
+      {
+        name: '魔術方塊與積木 (正方體)',
+        graphic: '🎲',
+        desc: '正方體的面摸起來平平穩穩的，每一面都是正方形，放在桌上不會自己滾動。',
+        correct: 'flat' // 只有平面
+      },
+      {
+        name: '可樂罐與筆筒 (圓柱體)',
+        graphic: '🥫',
+        desc: '圓柱體的上下兩頭是平平的圓形面；但它的身子圓圓彎彎的，躺下來推會滾動！',
+        correct: 'both' // 平面與曲面都有
+      },
+      {
+        name: '生日帽子 (圓錐體)',
+        graphic: '🎉',
+        desc: '圓錐體底下是平平的圓面；上面的錐身是彎彎的側面，兩者都有！',
+        correct: 'both'
+      },
+      {
+        name: '數學課本與餅乾紙盒 (長方體)',
+        graphic: '📦',
+        desc: '每個面都是平平的長方形或正方形，可以好好地疊高高！',
+        correct: 'flat'
+      }
+    ];
+
+    let currentSolidIndex = 0;
+
+    function renderSolidQuestion() {
+      const q = solidQuestions[currentSolidIndex];
+      document.getElementById('solidGraphicContainer').textContent = q.graphic;
+      document.getElementById('solidNameText').textContent = q.name;
+      document.getElementById('solidDescText').textContent = q.desc;
+      document.getElementById('surfaceProgressText').textContent = `進度: 題 ${currentSolidIndex + 1} / ${solidQuestions.length}`;
+    }
+
+    function checkSurfaceAnswer(userChoice) {
+      const q = solidQuestions[currentSolidIndex];
+      if (userChoice === q.correct) {
+        playSound('correct');
+        addScore(25);
+        showCustomAlert('太厲害了！', `回答正確！${q.name} 的面確實是這樣呢！`);
+        nextSurfaceQuest();
+      } else {
+        playSound('wrong');
+        showCustomAlert('想一想摸起來的感覺！', `想一想：它在斜坡上會「滾動」嗎？可以平平地疊在積木上面嗎？`);
+      }
+    }
+
+    function nextSurfaceQuest() {
+      playSound('croak');
+      currentSolidIndex = (currentSolidIndex + 1) % solidQuestions.length;
+      renderSolidQuestion();
+    }
+
+    /* ========================================================
+       7. 頁籤切換與計分榮譽系統
+       ======================================================== */
+    let totalScore = 0;
+
+    function addScore(points) {
+      totalScore += points;
+      document.getElementById('scoreDisplay').textContent = totalScore;
+      document.getElementById('finalScoreVal').textContent = totalScore;
+
+      if (totalScore >= 100) {
+        setTimeout(() => {
+          playSound('fanfare');
+          document.getElementById('celebrationModal').classList.remove('hidden');
+        }, 600);
+      }
+    }
+
+    function switchTab(tabId) {
+      playSound('sparkle');
+      ['tab1', 'tab2', 'tab3', 'tab4'].forEach(id => {
+        document.getElementById(id).classList.add('hidden');
+        const btn = document.getElementById(`tabBtn-${id}`);
+        btn.className = 'py-3 px-2 rounded-2xl text-xs md:text-sm font-black transition-all text-lime-200 hover:text-white hover:bg-white/10 flex items-center justify-center gap-1.5';
+      });
+
+      document.getElementById(tabId).classList.remove('hidden');
+      const activeBtn = document.getElementById(`tabBtn-${tabId}`);
+      activeBtn.className = 'py-3 px-2 rounded-2xl text-xs md:text-sm font-black transition-all bg-gradient-to-r from-emerald-500 to-lime-500 text-white shadow-lg flex items-center justify-center gap-1.5';
+    }
+
+    /* 自訂非阻塞提示彈窗 (絕不使用 alert) */
+    function showCustomAlert(title, message) {
+      const modal = document.createElement('div');
+      modal.className = 'fixed inset-0 bg-slate-950/70 backdrop-blur-sm z-50 flex items-center justify-center p-4';
+      modal.innerHTML = `
+        <div class="bayou-card rounded-3xl p-6 max-w-sm w-full text-center shadow-2xl border-4 border-lime-300">
+          <div class="text-4xl mb-2">🪷</div>
+          <h4 class="text-xl font-black text-emerald-950 mb-2">${title}</h4>
+          <p class="text-slate-700 text-sm font-bold mb-5 leading-relaxed">${message}</p>
+          <button class="w-full py-3 bg-gradient-to-r from-emerald-600 to-lime-600 hover:from-emerald-500 hover:to-lime-500 text-white font-black rounded-2xl shadow transition" onclick="this.closest('.fixed').remove()">
+            我懂了！(OK)
+          </button>
+        </div>
+      `;
+      document.body.appendChild(modal);
+    }
+
+    function closeModal() {
+      document.getElementById('celebrationModal').classList.add('hidden');
+    }
+
+    function restartGame() {
+      totalScore = 0;
+      document.getElementById('scoreDisplay').textContent = 0;
+      closeModal();
+      refreshShapeQuest();
+      nextBondQuest();
+      refreshCompareQuest();
+      currentSolidIndex = 0;
+      renderSolidQuestion();
+      switchTab('tab1');
+    }
+
+    // 視窗加載完成後初始化
+    window.onload = function() {
+      animateFireflies();
+      refreshShapeQuest();
+      nextBondQuest();
+      refreshCompareQuest();
+      renderSolidQuestion();
+    };
+  </script>
+</body>
+</html>
