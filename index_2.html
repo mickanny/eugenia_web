@@ -1156,6 +1156,7 @@
     let currentWordIndex = 0;
     let playerHp = 100;
     let enemyHp = 100;
+    let isProcessingAnswer = false; // 攻擊動畫進行中，暫不接受作答或切換招式
 
     function selectStarter(key, el) {
       selectedStarterKey = key;
@@ -1206,6 +1207,7 @@
     }
 
     function changeMode(mode) {
+      if (isProcessingAnswer) return;
       currentMode = mode;
       document.querySelectorAll('.move-btn').forEach(btn => btn.classList.remove('active'));
       document.getElementById(`btn-mode-${mode}`).classList.add('active');
@@ -1228,6 +1230,7 @@
     }
 
     function renderCurrentQuestion() {
+      isProcessingAnswer = false;
       const item = activeWordList[currentWordIndex];
       const feedback = document.getElementById('battle-message');
       feedback.innerHTML = '';
@@ -1287,6 +1290,8 @@
     }
 
     function onAnswer(btn, isCorrect) {
+      if (isProcessingAnswer) return;
+      isProcessingAnswer = true;
       document.querySelectorAll('.choice-btn').forEach(b => b.disabled = true);
       const item = activeWordList[currentWordIndex];
 
@@ -1300,8 +1305,11 @@
     }
 
     function checkSpelling() {
+      if (isProcessingAnswer) return;
       const input = document.getElementById('spell-input').value.trim().toLowerCase();
+      if (!input) return; // 還沒輸入就不算作答
       const currentWord = activeWordList[currentWordIndex].word.toLowerCase();
+      isProcessingAnswer = true;
 
       if (input === currentWord) {
         handleSuccessAttack();

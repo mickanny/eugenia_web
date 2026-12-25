@@ -619,6 +619,7 @@
         playSound('correct');
         addScore(25);
         showCustomAlert('太棒了！答對了！', `圓形 ${currentShapeCounts.circle} 個、三角形 ${currentShapeCounts.triangle} 個、正方形 ${currentShapeCounts.square} 個！你獲得了 25 點睡蓮魔力！`);
+        refreshShapeQuest(); // 答對後換新題目，避免同一題重複得分
       } else {
         playSound('wrong');
         showCustomAlert('再數數看喔！', '請仔細數一數盤子裡的每一種形狀，記得每種形狀都要數清楚唷！');
@@ -648,6 +649,7 @@
 
       if (missingType === 'part2') {
         totalElem.textContent = total;
+        totalElem.className = 'w-20 h-20 rounded-full bg-gradient-to-tr from-amber-400 to-yellow-200 text-amber-950 text-3xl font-black flex items-center justify-center shadow-lg border-4 border-amber-300';
         p1Elem.textContent = part1;
         p2Elem.textContent = '?';
         p2Elem.className = 'w-16 h-16 rounded-full bg-rose-500 text-yellow-200 text-3xl font-black flex items-center justify-center shadow-lg border-4 border-rose-200 animate-pulse';
@@ -695,7 +697,11 @@
         nextBondQuest();
       } else {
         playSound('wrong');
-        showCustomAlert('再想想看喔！', `想一想：${bondTarget.part1} 加上多少會等於 ${bondTarget.total} 呢？看下方的螢火蟲點點數數看！`);
+        // 問總數時，提示不能直接說出總數
+        const hint = (bondTarget.missing === 'part2')
+          ? `想一想：${bondTarget.part1} 加上多少會等於 ${bondTarget.total} 呢？`
+          : `想一想：${bondTarget.part1} 和 ${bondTarget.part2} 合起來是多少呢？`;
+        showCustomAlert('再想想看喔！', `${hint}看下方的螢火蟲點點數數看！`);
       }
     }
 
@@ -704,9 +710,11 @@
        ======================================================== */
     let compareLeft = 6;
     let compareRight = 4;
+    let isCompareSolved = false; // 答對後等待換題，避免重複得分
 
     function refreshCompareQuest() {
       playSound('croak');
+      isCompareSolved = false;
       compareLeft = Math.floor(Math.random() * 11);
       // 30% 機率兩者相等
       if (Math.random() < 0.3) {
@@ -736,6 +744,7 @@
     }
 
     function submitComparison(symbol) {
+      if (isCompareSolved) return;
       let correctSymbol = '=';
       if (compareLeft > compareRight) correctSymbol = '>';
       else if (compareLeft < compareRight) correctSymbol = '<';
@@ -743,6 +752,7 @@
       document.getElementById('compareResultBox').textContent = symbol;
 
       if (symbol === correctSymbol) {
+        isCompareSolved = true;
         playSound('correct');
         addScore(25);
         showCustomAlert('答對了！鱷魚路易很開心！', `${compareLeft} ${symbol} ${compareRight} 是完全正確的！`);
@@ -822,13 +832,15 @@
        7. 頁籤切換與計分榮譽系統
        ======================================================== */
     let totalScore = 0;
+    let hasCelebrated = false; // 每一輪只慶祝一次
 
     function addScore(points) {
       totalScore += points;
       document.getElementById('scoreDisplay').textContent = totalScore;
       document.getElementById('finalScoreVal').textContent = totalScore;
 
-      if (totalScore >= 100) {
+      if (totalScore >= 100 && !hasCelebrated) {
+        hasCelebrated = true;
         setTimeout(() => {
           playSound('fanfare');
           document.getElementById('celebrationModal').classList.remove('hidden');
@@ -872,6 +884,7 @@
 
     function restartGame() {
       totalScore = 0;
+      hasCelebrated = false;
       document.getElementById('scoreDisplay').textContent = 0;
       closeModal();
       refreshShapeQuest();
