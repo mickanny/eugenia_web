@@ -1,0 +1,786 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>長髮公主國語闖關（小一國語）</title>
+  <style>
+    :root {
+      --ink: #3a2340; --paper: #fffaf0; --hair: #f6b93b; --hair-dark: #c9821a;
+      --roof: #b8405e; --stone: #cdbfd6; --stone-dark: #a594b3; --leaf: #3f7d5a;
+      --good: #2f7d4f; --bad: #b3402f;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    [hidden] { display: none !important; }
+    body {
+      min-height: 100vh; color: var(--ink); font-weight: 700;
+      background: linear-gradient(#8fd0d8 0, #d5efe6 420px, #fdf0d3 100%) no-repeat #fdf0d3;
+      font-family: 'BiauKai', 'DFKai-SB', 'PingFang TC', 'Microsoft JhengHei', 'Noto Sans TC', sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+    button, a { font: inherit; color: inherit; touch-action: manipulation; }
+    button { border: 0; cursor: pointer; }
+    :focus-visible { outline: 4px solid #2456a6; outline-offset: 3px; }
+
+    /* 直排注音：注音在國字右側，聲調在注音右邊，輕聲在最上面 */
+    .zy { display: inline-flex; align-items: center; vertical-align: middle; margin: 0 .05em; line-height: 1; }
+    .zy-side { display: flex; align-items: center; font-size: .43em; margin-left: .1em; }
+    .zy-body { display: flex; flex-direction: column; align-items: center; line-height: 1.02; }
+    .zy-tone { width: .6em; font-size: 1.6em; line-height: 1; }
+    .zy-light { height: .5em; line-height: .8; }
+    .nb { display: inline-block; white-space: nowrap; }
+
+    /* 上方列 */
+    .bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; max-width: 760px; margin: 0 auto; padding: 14px 16px; }
+    .pill { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 4px 18px; border-radius: 99px; background: var(--paper); text-decoration: none; font-size: 1.2rem; box-shadow: 0 3px 0 rgba(58, 35, 64, .25); }
+    .pill svg { width: 26px; height: 26px; }
+    #sound[aria-pressed="false"] .waves { display: none; }
+    #sound[aria-pressed="true"] .mute { display: none; }
+
+    /* 高塔地圖 */
+    #map { max-width: 560px; margin: 0 auto; padding: 0 14px 48px; }
+    h1 { text-align: center; font-size: clamp(1.6rem, 8vw, 2.6rem); line-height: 1.5; }
+    .story { text-align: center; font-size: clamp(1.1rem, 4.6vw, 1.35rem); line-height: 1.9; margin: 4px 0 10px; }
+    .top { display: block; width: 100%; height: auto; margin-bottom: -2px; }
+    .tower {
+      position: relative; margin: 0 6%; padding: 8px 14px 26px 84px; list-style: none;
+      background-color: var(--stone);
+      background-image:
+        linear-gradient(var(--stone-dark) 2px, transparent 2px),
+        linear-gradient(90deg, transparent 58px, var(--stone-dark) 58px, var(--stone-dark) 60px, transparent 60px);
+      background-size: 100% 34px, 120px 100%;
+    }
+    .braid { position: absolute; left: 26px; top: -4px; width: 40px; z-index: 2; transition: height 1.2s ease-out;
+      background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='36'%3E%3Cg stroke='%23c9821a' stroke-width='2'%3E%3Cpath d='M20 34C2 32 0 12 8 0c12 4 18 18 12 34z' fill='%23f6b93b'/%3E%3Cpath d='M20 34c18-2 20-22 12-34C20 4 14 18 20 34z' fill='%23fbd069'/%3E%3C/g%3E%3C/svg%3E") repeat-y top center / 40px 28px; }
+    .braid::after { content: ''; position: absolute; left: 3px; bottom: -30px; width: 34px; height: 36px; background: var(--hair); border: 2px solid var(--hair-dark); border-top: 9px solid var(--roof); border-radius: 6px 6px 50% 50%; }
+    .floor { position: relative; padding: 7px 0; }
+    .lv { width: 100%; min-height: 84px; padding: 10px 14px; border-radius: 20px; background: var(--paper); text-align: left; box-shadow: 0 5px 0 #7d6a8c; transition: transform .1s, box-shadow .1s; }
+    .lv:active { transform: translateY(4px); box-shadow: 0 1px 0 #7d6a8c; }
+    .lv.next { background: #ffe9a8; }
+    .lv small { display: block; font-size: 1.02rem; line-height: 1.6; color: #6b4a75; }
+    .lv b { display: block; font-size: clamp(1.25rem, 6vw, 1.6rem); line-height: 1.5; }
+    .flowers { display: inline-flex; gap: 4px; }
+    .flowers svg { width: 24px; height: 24px; }
+    .flowers.big svg { width: 60px; height: 60px; }
+    .f-off { opacity: .28; filter: grayscale(1); }
+    .ground { position: relative; padding: 22px 16px 26px; border-radius: 40px 40px 24px 24px; background: #8cc48b; text-align: center; }
+    .ground svg.friend { width: 120px; height: auto; }
+    .ground p { font-size: 1.2rem; line-height: 1.9; margin: 4px 0 12px; }
+    .main-btn { min-height: 64px; padding: 8px 28px; border-radius: 22px; background: var(--roof); color: #fff; font-size: 1.45rem; box-shadow: 0 6px 0 #7e2540; }
+    .main-btn:active { transform: translateY(5px); box-shadow: 0 1px 0 #7e2540; }
+    .main-btn.alt { background: #e6d9ee; color: var(--ink); box-shadow: 0 6px 0 #b9a7c4; }
+
+    /* 答題 */
+    #quiz, #done { max-width: 760px; margin: 0 auto; padding: 0 16px 40px; }
+    .prog { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
+    .prog .face { width: 68px; flex: none; }
+    .track { position: relative; flex: 1; height: 28px; border-radius: 14px; background: rgba(255, 255, 255, .65); overflow: hidden; }
+    .track i { display: block; height: 28px; width: 0; border-radius: 0 14px 14px 0; transition: width .5s; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28'%3E%3Cg stroke='%23c9821a' stroke-width='1.5'%3E%3Cpath d='M27 14C25 1 9 0 0 6c3 8 14 13 27 8z' fill='%23f6b93b'/%3E%3Cpath d='M27 14C25 27 9 28 0 22c3-8 14-13 27-8z' fill='%23fbd069'/%3E%3C/g%3E%3C/svg%3E") repeat-x left center / 28px 28px; }
+    .count { font-size: 1.2rem; white-space: nowrap; font-variant-numeric: tabular-nums; }
+    .card { background: var(--paper); border-radius: 28px; padding: 20px 18px 24px; box-shadow: 0 8px 0 rgba(58, 35, 64, .18); }
+    .ask { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; font-size: 1.2rem; line-height: 1.8; color: #6b4a75; }
+    .say { flex: none; width: 52px; height: 52px; border-radius: 50%; background: #d5efe6; display: grid; place-items: center; }
+    .say svg { width: 28px; height: 28px; }
+    .q { font-size: clamp(1.45rem, 6.6vw, 2.1rem); line-height: 1.75; margin: 8px 0 18px; }
+    .q.word { text-align: center; font-size: clamp(3rem, 17vw, 5rem); line-height: 1.35; }
+    .q .hit { color: var(--roof); border-bottom: 5px solid var(--hair); line-height: 1.1; display: inline-block; }
+    .blank { display: inline-flex; align-items: center; justify-content: center; vertical-align: middle; min-width: 2.4em; min-height: 1.35em; margin: 2px 4px; padding: 0 .2em; border: 3px dashed var(--hair-dark); border-radius: 12px; background: #fff1c9; }
+    .word .blank { min-width: 1.35em; }
+    .blank.full { border-style: solid; border-color: var(--good); background: #dff2e3; }
+    .pic { text-align: center; font-size: 4rem; line-height: 1.3; }
+    .opts { display: grid; gap: 14px; }
+    .opts.short { grid-template-columns: repeat(auto-fit, minmax(92px, 1fr)); }
+    .opt { min-height: 72px; padding: 10px 6px; border-radius: 20px; background: #fff; border: 3px solid #d9c8e0; font-size: clamp(1.3rem, 5.8vw, 1.7rem); line-height: 1.6; box-shadow: 0 5px 0 #d9c8e0; }
+    .opt.glyph { font-size: 2.6rem; line-height: 1.2; min-height: 112px; }
+    .opt .zy-side.solo { font-size: 1.55rem; margin: 0; display: inline-flex; min-height: 3.1em; }
+    .opt:active:not(:disabled) { transform: translateY(4px); box-shadow: 0 1px 0 #d9c8e0; }
+    .opt:disabled { cursor: default; color: inherit; }
+    .opt.no { opacity: .45; border-style: dashed; box-shadow: none; }
+    .opt.sel { background: #ffe9a8; border-color: var(--hair-dark); }
+    .opt.yes { background: #dff2e3; border-color: var(--good); box-shadow: 0 5px 0 var(--good); }
+    .slots { display: flex; flex-wrap: wrap; gap: 10px; min-height: 96px; padding: 12px; margin-bottom: 18px; border: 3px dashed var(--hair-dark); border-radius: 20px; background: #fff1c9; }
+    .slots.yes { border: 3px solid var(--good); background: #dff2e3; }
+    .tiles .opt, .slots .opt, .long .opt { padding: 10px 14px; }
+    .tiles { display: flex; flex-wrap: wrap; gap: 14px; min-height: 80px; }
+    .shake { animation: shake .35s; }
+    @keyframes shake { 25% { transform: translateX(-7px); } 60% { transform: translateX(6px); } }
+    .fb { min-height: 60px; margin-top: 18px; font-size: 1.35rem; line-height: 1.8; }
+    .fb.good { color: var(--good); } .fb.bad { color: var(--bad); }
+    .act { text-align: center; margin-top: 8px; min-height: 72px; }
+
+    #done { text-align: center; }
+    #done .card { padding: 28px 18px; }
+    #done h2 { font-size: clamp(1.6rem, 8vw, 2.4rem); line-height: 1.6; }
+    #done p { font-size: 1.3rem; line-height: 1.9; margin: 8px 0; }
+    #done .face { width: 150px; }
+    .btns { display: flex; flex-wrap: wrap; justify-content: center; gap: 16px; margin-top: 18px; }
+    .fix { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin: 8px 0; }
+    .fix span.w { padding: 4px 14px; border-radius: 14px; background: #fff1c9; font-size: 1.4rem; line-height: 1.7; }
+
+    @media (min-width: 620px) {
+      .opts.long { grid-template-columns: 1fr; }
+      .opts.short { grid-template-columns: repeat(3, 1fr); }
+      .opts.five { grid-template-columns: repeat(5, 1fr); }
+    }
+    @media (max-width: 380px) { .tower { margin: 0 2%; padding-left: 72px; } .braid { left: 18px; } }
+    @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+  </style>
+</head>
+<body>
+  <!-- 原創插圖，取材自格林童話《長髮姑娘》 -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <symbol id="flower" viewBox="0 0 40 40">
+      <g fill="#f08aa5" stroke="#b8405e" stroke-width="1.5"><circle cx="20" cy="9" r="7.5"/><circle cx="30.500" cy="16.600" r="7.5"/><circle cx="26.500" cy="29" r="7.5"/><circle cx="13.500" cy="29" r="7.5"/><circle cx="9.500" cy="16.600" r="7.5"/></g>
+      <circle cx="20" cy="20" r="6" fill="#ffe08a" stroke="#c9821a" stroke-width="1.5"/>
+    </symbol>
+    <symbol id="princess" viewBox="0 0 120 120">
+      <path d="M60 10C26 10 16 38 18 70c1 20 6 36 14 44h56c8-8 13-24 14-44 2-32-8-60-42-60z" fill="#f6b93b" stroke="#c9821a" stroke-width="2.500"/>
+      <path d="M34 120c2-20 12-27 26-27s24 7 26 27z" fill="#2f8f83"/>
+      <path d="M53 82h14v14c-4 5-10 5-14 0z" fill="#f3c3a0"/>
+      <ellipse cx="60" cy="62" rx="27" ry="28" fill="#fbd8bd"/>
+      <path d="M32 62c-2-26 12-38 28-38s30 12 28 38c-4-13-14-20-24-26-6 9-20 14-32 26z" fill="#fbd069" stroke="#c9821a" stroke-width="2"/>
+      <g fill="#3a2340"><ellipse cx="49" cy="64" rx="3.200" ry="4.500"/><ellipse cx="71" cy="64" rx="3.200" ry="4.500"/></g>
+      <g fill="#fff"><circle cx="50.200" cy="62.300" r="1.200"/><circle cx="72.200" cy="62.300" r="1.200"/></g>
+      <g fill="#f4a28f" opacity=".75"><circle cx="41" cy="73" r="4.500"/><circle cx="79" cy="73" r="4.500"/></g>
+      <path d="M52 76c4 6 12 6 16 0" fill="none" stroke="#a8383f" stroke-width="2.500" stroke-linecap="round"/>
+      <use href="#flower" x="28" y="22" width="17" height="17"/><use href="#flower" x="51" y="11" width="18" height="18"/><use href="#flower" x="75" y="22" width="17" height="17"/>
+    </symbol>
+    <symbol id="rabbit" viewBox="0 0 120 120">
+      <g fill="#fff" stroke="#8d7a99" stroke-width="2.500"><ellipse cx="45" cy="26" rx="9" ry="24"/><ellipse cx="75" cy="26" rx="9" ry="24"/><ellipse cx="60" cy="96" rx="28" ry="23"/><circle cx="60" cy="60" r="27"/></g>
+      <g fill="#f7bccb"><ellipse cx="45" cy="27" rx="4" ry="16"/><ellipse cx="75" cy="27" rx="4" ry="16"/><circle cx="43" cy="68" r="5"/><circle cx="77" cy="68" r="5"/></g>
+      <g fill="#3a2340"><circle cx="50" cy="58" r="3.500"/><circle cx="70" cy="58" r="3.500"/><path d="M56 66h8l-4 5z"/></g>
+      <path d="M52 74c4 4 6 2 8-3 2 5 4 7 8 3" fill="none" stroke="#3a2340" stroke-width="2" stroke-linecap="round"/>
+    </symbol>
+    <symbol id="speaker" viewBox="0 0 24 24"><path d="M3 9v6h4l6 5V4L7 9z" fill="#3a2340"/><path d="M16 8.500c2 2 2 5 0 7M18.500 6c3.500 3.500 3.500 8.500 0 12" fill="none" stroke="#3a2340" stroke-width="2" stroke-linecap="round"/></symbol>
+  </svg>
+
+  <div class="bar">
+    <a class="pill" id="home" href="index.html" data-zy="回首頁"></a>
+    <button class="pill" id="back" hidden data-zy="回高塔"></button>
+    <button class="pill" id="sound" aria-label="音效" aria-pressed="true">
+      <svg viewBox="0 0 24 24"><path d="M3 9v6h4l6 5V4L7 9z" fill="#3a2340"/><path class="waves" d="M16 8.500c2 2 2 5 0 7M18.500 6c3.500 3.500 3.500 8.500 0 12" fill="none" stroke="#3a2340" stroke-width="2" stroke-linecap="round"/><path class="mute" d="M16 9l6 6m0-6l-6 6" stroke="#b3402f" stroke-width="2.500" stroke-linecap="round"/></svg>
+    </button>
+  </div>
+
+  <main id="map">
+    <h1 data-zy="長髮公主國語闖關"></h1>
+    <p class="story" id="story"></p>
+    <svg class="top" viewBox="0 0 400 250" aria-hidden="true">
+      <path d="M200 6L352 120H48z" fill="#b8405e"/><path d="M200 6l58 114H142z" fill="#cf5674"/>
+      <path d="M200 6V-4" stroke="#7e2540" stroke-width="4"/>
+      <rect x="24" y="118" width="352" height="22" rx="8" fill="#7e2540"/>
+      <rect x="24" y="138" width="352" height="112" fill="#cdbfd6"/>
+      <path d="M24 172h40m272 0h40M24 208h26m296 0h30" stroke="#a594b3" stroke-width="3"/>
+      <path d="M118 250v-36c0-46 36-68 82-68s82 22 82 68v36z" fill="#4b3560" stroke="#a594b3" stroke-width="8"/>
+      <g id="inTower"><use href="#princess" x="144" y="142" width="112" height="112"/>
+      <path d="M160 236C120 250 70 218 63 254" fill="none" stroke="#c9821a" stroke-width="35" stroke-linecap="round"/><path d="M160 236C120 250 70 218 63 254" fill="none" stroke="#f6b93b" stroke-width="30" stroke-linecap="round"/></g>
+      <rect x="104" y="240" width="192" height="14" rx="6" fill="#a594b3"/>
+    </svg>
+    <ol class="tower" id="tower"><li class="braid" id="braid" aria-hidden="true"></li></ol>
+    <div class="ground">
+      <svg class="friend" id="friends" viewBox="0 0 120 120" aria-hidden="true"><use href="#rabbit"/></svg>
+      <p id="groundText"></p>
+      <button class="main-btn" id="review" data-zy="總複習"></button>
+    </div>
+  </main>
+
+  <main id="quiz" hidden>
+    <div class="prog">
+      <svg class="face" viewBox="0 0 120 120" aria-hidden="true"><use href="#princess"/></svg>
+      <div class="track" aria-hidden="true"><i id="fill"></i></div>
+      <span class="count" id="count"></span>
+    </div>
+    <section class="card">
+      <div class="ask"><span id="ask"></span><button class="say" id="say" aria-label="念給我聽"><svg><use href="#speaker"/></svg></button></div>
+      <div id="body"></div>
+      <div class="fb" id="fb" aria-live="polite"></div>
+      <div class="act" id="act"></div>
+    </section>
+  </main>
+
+  <main id="done" hidden></main>
+
+  <script>
+    // ───────── 題庫 ─────────
+    // 新增題目時照著格式加一行就好，正確答案一律寫在第一個，畫面上會自動打亂。
+    //   pick  選擇題或填空題；＿ 是要填的空格
+    //   multi 複選題；o 是正確答案，x 是錯的答案
+    //   zy    看國字選注音；[ ] 裡是要考的字
+    //   han   看注音選國字；[ ] 裡是答案，z 是它的注音，o 是其他相似的字
+    //   order 排句子；a 是正確順序，alt 是也算對的其他說法
+    // 注音會自動加上。遇到多音字念法不同時，把整個詞加到 WORDS。
+    const pick = (q, ...o) => ({ t: 'pick', q, o });
+    const zy = (w, ...o) => ({ t: 'zy', w, o });
+    const han = (w, z, ...x) => ({ t: 'han', w, z, x });
+    const order = (a, alt, pic) => ({ t: 'order', a: a.split('/'), alt, pic });
+    const multi = (q, o, x) => ({ t: 'multi', q, o, x });
+
+    const LEVELS = [
+      { no: '第一課', name: '小船', qs: [
+        pick('課文裡，小船在什麼地方走？', '水上', '河裡', '海上'),
+        pick('課文裡，誰也來為小船加油？', '小魚', '小鳥', '青蛙'),
+        pick('課文裡的小船是怎麼做的？', '用紙摺的', '用木片拼的', '用瓶子黏的'),
+        zy('[小]船', 'ㄒㄧㄠˇ', 'ㄕㄨㄟˇ', 'ㄒㄧㄠˋ'),
+        zy('喝[水]', 'ㄕㄨㄟˇ', 'ㄒㄧㄠˇ', 'ㄙㄨㄟˇ'),
+        zy('[左]手', 'ㄗㄨㄛˇ', 'ㄧㄡˋ', 'ㄓㄨㄛˇ'),
+        zy('[右]手', 'ㄧㄡˋ', 'ㄗㄨㄛˇ', 'ㄧㄡˇ'),
+        zy('小[船]', 'ㄔㄨㄢˊ', 'ㄔㄨㄤˊ', 'ㄑㄩㄢˊ'),
+        han('大[小]', 'ㄒㄧㄠˇ', '水', '木'),
+        han('[水]果', 'ㄕㄨㄟˇ', '小', '木'),
+        han('[左]邊', 'ㄗㄨㄛˇ', '右', '在'),
+        han('[右]邊', 'ㄧㄡˋ', '左', '石'),
+        pick('再＿走幾步，就到公園了。', '向前', '加油', '小魚'),
+        pick('＿搖搖晃晃的前進。', '小船', '水上', '加油'),
+        pick('哥哥要比賽了，我們一起為他＿。', '加油', '水上', '小船'),
+        pick('＿有一片楓葉，好漂亮。', '水上', '加油', '向前'),
+        pick('＿在水裡游來游去。', '小魚', '小船', '向前'),
+        pick('一左一＿', '右', '下', '後'),
+        pick('一前一＿', '後', '左', '上'),
+        pick('我喜歡畫畫，妹妹＿喜歡畫畫。', '也', '在', '的'),
+        order('小船/在/水上/走'), order('小魚/也來/為小船/加油')
+      ] },
+      { no: '第二課', name: '印手印', qs: [
+        pick('課文裡，張開小手做什麼事？', '印手印', '打招呼', '拍拍手'),
+        multi('課文裡，小朋友印出哪三種圖案？', ['小魚', '車子', '小花'], ['小鳥', '猴子']),
+        pick('課文裡，小朋友的心情像什麼？', '小花開在笑臉上', '汽車走在馬路上', '水中的小魚'),
+        zy('[出]門', 'ㄔㄨ', 'ㄕㄢ', 'ㄓㄨ'),
+        zy('[山]羊', 'ㄕㄢ', 'ㄔㄨ', 'ㄙㄢ'),
+        zy('土[地]', 'ㄉㄧˋ', 'ㄧㄝˇ', 'ㄊㄚ'),
+        zy('[也]是', 'ㄧㄝˇ', 'ㄉㄧˋ', 'ㄧㄝˋ'),
+        zy('手[印]', 'ㄧㄣˋ', 'ㄧㄥˋ', 'ㄧㄣˊ'),
+        han('[出]去', 'ㄔㄨ', '山', '土'),
+        han('高[山]', 'ㄕㄢ', '出', '小'),
+        han('土[地]', 'ㄉㄧˋ', '也', '他'),
+        han('我[也]要去', 'ㄧㄝˇ', '地', '他'),
+        pick('弟弟玩泥巴，在牆上留下兩個＿。', '手印', '笑臉', '車子'),
+        pick('媽媽在校門口對我＿。', '招手', '車子', '小花'),
+        pick('阿姨用＿串成一頂王冠。', '小花', '招手', '車子'),
+        pick('爸爸的＿在路上壞了。', '車子', '笑臉', '小花'),
+        pick('他總是＿迎人，大家都喜歡他。', '笑臉', '手印', '車子'),
+        pick('印一印，看一＿', '看', '唱', '跳'),
+        pick('一＿小花', '朵朵', '隻隻', '輛輛'),
+        pick('一＿小鳥', '隻隻', '朵朵', '輛輛'),
+        pick('張開＿', '小手', '大山', '車子'),
+        order('我們/張開/小手/印手印'), order('小花/開在/笑臉上')
+      ] },
+      { no: '第三課', name: '吹泡泡', qs: [
+        pick('課文裡，小朋友在玩什麼遊戲？', '吹泡泡', '追泡泡', '和泡泡玩抱抱'),
+        pick('課文裡，小朋友吹出了什麼？', '許多小泡泡', '一個大泡泡', '一朵小花'),
+        pick('為什麼說「泡泡好像在抱抱」？', '有的泡泡黏在一起，好像人在抱抱', '小朋友喜歡抱抱'),
+        zy('你[好]', 'ㄏㄠˇ', 'ㄏㄠˋ', 'ㄏㄠˊ'),
+        zy('[好]奇', 'ㄏㄠˋ', 'ㄏㄠˇ', 'ㄏㄠˊ'),
+        zy('我[的]書', '˙ㄉㄜ', 'ㄉㄧˋ', 'ㄉㄧˊ'),
+        zy('目[的]', 'ㄉㄧˋ', '˙ㄉㄜ', 'ㄉㄧˊ'),
+        zy('[的]確', 'ㄉㄧˊ', '˙ㄉㄜ', 'ㄉㄧˋ'),
+        zy('[吹]泡泡', 'ㄔㄨㄟ', 'ㄔㄨㄣ', 'ㄓㄨㄟ'),
+        han('水[泡]', 'ㄆㄠˋ', '抱', '包'),
+        han('擁[抱]', 'ㄅㄠˋ', '泡', '跑'),
+        pick('放學後，我和同學＿走路回家。', '一起', '好多', '泡泡'),
+        pick('運動會時，＿都想得第一。', '大家', '泡泡', '好像'),
+        pick('天黑黑的，＿要下雨了。', '好像', '大家', '泡泡'),
+        pick('校園裡種了＿花。', '好多', '一起', '好像'),
+        pick('小金魚一邊游水，一邊吐＿。', '泡泡', '大家', '一起'),
+        pick('＿泡泡', '吹', '唱', '走'),
+        pick('＿皮球', '拍', '吹', '喝'),
+        order('大家/一起/吹泡泡'), order('泡泡/好像/在/抱抱'), order('我和/妹妹/一起/唱歌')
+      ] },
+      { no: '第四課', name: '你好', qs: [
+        pick('課文裡，「我」跟爸爸去哪裡玩？', '山上', '河邊', '海上'),
+        pick('在山上，「我」大叫什麼？', '你好', '早安', '我愛青山'),
+        pick('在山上大叫後，有什麼結果？', '山也大叫「你好」', '山上變安靜', '被爸爸罵'),
+        pick('「我」覺得山的回應是什麼意思？', '山想和我玩', '山要跟我做朋友', '山想要找人說話'),
+        zy('我[和]你', 'ㄏㄢˋ', 'ㄏㄜˊ', '˙ㄏㄨㄛ'),
+        zy('[和]平', 'ㄏㄜˊ', 'ㄏㄢˋ', '˙ㄏㄨㄛ'),
+        zy('暖[和]', '˙ㄏㄨㄛ', 'ㄏㄜˊ', 'ㄏㄢˋ'),
+        zy('想[要]', 'ㄧㄠˋ', 'ㄧㄠ', 'ㄧㄠˇ'),
+        zy('[要]求', 'ㄧㄠ', 'ㄧㄠˋ', 'ㄧㄠˇ'),
+        han('[青]山', 'ㄑㄧㄥ', '請', '月'),
+        han('[你]好', 'ㄋㄧˇ', '他', '們'),
+        pick('姐姐看到蟑螂，嚇得＿一聲。', '大叫', '朋友', '那頭'),
+        pick('下課時，我常常和＿一起溜滑梯。', '朋友', '大叫', '那頭'),
+        pick('這條路的＿有一間圖書館。', '那頭', '大叫', '你好'),
+        pick('父親節那天，我對＿說：「我愛你。」', '爸爸', '你好', '那頭'),
+        pick('和人打招呼時，可以說「＿」。', '你好', '大叫', '那頭'),
+        pick('綿羊在＿草原上吃草。', '青青的', '大叫', '你好'),
+        pick('到圖書館＿', '看書', '游泳', '溜滑梯'),
+        pick('到＿賽跑', '操場', '床上', '書包'),
+        order('我/到/山上/玩'), order('小狗/想/和我/玩'), order('我/跟爸爸/去/山上')
+      ] },
+      { no: '第五課', name: '外星人', qs: [
+        pick('課文裡，「我」對誰問問題？', '外星人', '外國人', '星星人'),
+        pick('「我」先問外星人什麼問題？', '問他從哪裡來', '問他的名字', '問他喜不喜歡地球'),
+        pick('「我們」住在哪個星球？', '地球', '月球', '火星'),
+        pick('「我」為什麼問外星人這麼多問題？', '對外星人好奇', '想和外星人做朋友', '想研究外星人'),
+        zy('[沒]有', 'ㄇㄟˊ', 'ㄇㄛˋ', 'ㄇㄟˇ'),
+        zy('沉[沒]', 'ㄇㄛˋ', 'ㄇㄟˊ', 'ㄇㄛˊ'),
+        zy('[哪]裡？', 'ㄋㄚˇ', 'ㄋㄚˋ', 'ㄋㄚˊ'),
+        zy('在[那]裡！', 'ㄋㄚˋ', 'ㄋㄚˇ', 'ㄋㄚˊ'),
+        zy('[星]球', 'ㄒㄧㄥ', 'ㄒㄧㄣ', 'ㄕㄥ'),
+        han('你從[哪]裡來？', 'ㄋㄚˇ', '那', '他'),
+        han('書在[那]裡。', 'ㄋㄚˋ', '哪', '他'),
+        pick('你＿看今天的新聞？', '有沒有', '這裡', '河流'),
+        pick('地球是一個美麗的＿。', '星球', '外星人', '河流'),
+        pick('＿的風景很漂亮，很多人來玩。', '這裡', '有沒有', '哪個'),
+        pick('電影中的＿坐著太空船來到地球。', '外星人', '河流', '這裡'),
+        pick('這條＿很乾淨，裡面有好多小魚。', '河流', '星球', '外星人'),
+        pick('你是從＿城市搬來的呢？', '哪個', '有沒有', '河流'),
+        order('我們/住的/是/地球', ['地球是我們住的']), order('你/從/哪裡/來'), order('你/有沒有/看到/青山')
+      ] },
+      { no: '第六課', name: '小金魚', qs: [
+        pick('這首詩寫的主角是誰？', '小金魚', '小紅魚', '大金魚', '小泡泡'),
+        pick('小金魚吐泡泡，好像在做什麼？', '說悄悄話', '洗泡泡澡', '唱唱歌'),
+        pick('課文裡，魚缸裡的大紅花是什麼？', '金魚的尾巴', '金魚的眼睛', '金魚吐的泡泡'),
+        pick('課文裡，魚缸裡有多少小金魚？', '很多條', '一條', '兩條'),
+        zy('[吐]泡泡', 'ㄊㄨˇ', 'ㄊㄨˋ', 'ㄊㄨˊ'),
+        zy('嘔[吐]', 'ㄊㄨˋ', 'ㄊㄨˇ', 'ㄊㄨˊ'),
+        zy('[說]話', 'ㄕㄨㄛ', 'ㄕㄨㄟˋ', 'ㄙㄨㄛ'),
+        zy('[說]服', 'ㄕㄨㄟˋ', 'ㄕㄨㄛ', 'ㄕㄨㄟˇ'),
+        zy('[都]市', 'ㄉㄨ', 'ㄉㄡ', 'ㄉㄨˋ'),
+        zy('我們[都]來了', 'ㄉㄡ', 'ㄉㄨ', 'ㄉㄡˋ'),
+        zy('[紅]花', 'ㄏㄨㄥˊ', 'ㄍㄤ', 'ㄏㄨㄤˊ'),
+        zy('魚[缸]', 'ㄍㄤ', 'ㄏㄨㄥˊ', 'ㄍㄨㄥ'),
+        han('[紅]色', 'ㄏㄨㄥˊ', '缸', '工'),
+        han('水[缸]', 'ㄍㄤ', '紅', '工'),
+        pick('這＿話是什麼意思？', '兩句', '尾巴', '開滿'),
+        pick('院子裡＿了玫瑰花，好香。', '開滿', '兩句', '尾巴'),
+        pick('小貓追著自己的＿轉圈。', '尾巴', '金魚', '兩句'),
+        pick('弟弟喜歡在媽媽耳邊說＿。', '悄悄話', '尾巴', '金魚'),
+        pick('奶奶買了一對＿，養在魚缸裡。', '金魚', '尾巴', '悄悄話'),
+        pick('書包裡都是＿。', '課本', '白雲', '高山'),
+        order('魚缸裡/都是/悄悄話'), order('小金魚/在/吐泡泡')
+      ] },
+      { no: '第七課', name: '紅紅的春', qs: [
+        pick('課文裡，什麼貼在大門上？', '紅紅的春', '大大的福', '小小的春', '可愛的笑臉'),
+        pick('為什麼要把「春」貼在大門上？', '請春天到家裡', '讓家裡充滿幸福', '大門不好看'),
+        pick('小朋友想把什麼字貼在家裡？', '滿', '福', '喜', '吉'),
+        pick('貼在門上和家裡的字是怎麼來的？', '「我」寫的', '媽媽買的', '爺爺寫的', '別人送的'),
+        zy('[為]什麼', 'ㄨㄟˋ', 'ㄨㄟˊ', 'ㄨㄟˇ'),
+        zy('因[為]', 'ㄨㄟˋ', 'ㄨㄟˊ', 'ㄨㄟˇ'),
+        zy('認[為]', 'ㄨㄟˊ', 'ㄨㄟˋ', 'ㄨㄟˇ'),
+        zy('下雨[了]', '˙ㄌㄜ', 'ㄌㄧㄠˇ', 'ㄌㄧㄠˋ'),
+        zy('[了]解', 'ㄌㄧㄠˇ', '˙ㄌㄜ', 'ㄌㄧㄠˊ'),
+        zy('[天]空', 'ㄊㄧㄢ', 'ㄉㄚˋ', 'ㄊㄧㄥ'),
+        zy('[把]門打開', 'ㄅㄚˇ', 'ㄅㄚ', 'ㄅㄚˋ'),
+        han('[天]空', 'ㄊㄧㄢ', '大', '太'),
+        han('[大]門', 'ㄉㄚˋ', '天', '太'),
+        han('請[把]門關上', 'ㄅㄚˇ', '巴', '爸'),
+        han('[巴]士', 'ㄅㄚ', '把', '爸'),
+        pick('能和爺爺奶奶出去玩，我覺得好＿。', '幸福', '房子', '大門'),
+        pick('出去的時候，要記得把＿鎖上。', '大門', '幸福', '滿滿的'),
+        pick('花園裡有＿花，真漂亮。', '滿滿的', '家裡', '大門'),
+        pick('這間＿雖然小，但是很溫馨。', '房子', '幸福', '滿滿的'),
+        pick('下雨了，小狗在＿跑來跑去。', '家裡', '幸福', '滿滿的'),
+        pick('圓圓的＿', '月亮', '大門', '小路'),
+        pick('妹妹＿在椅子上。', '坐', '貼', '飛'),
+        pick('請你＿書放好。', '把', '也', '在'),
+        order('我/把/春/貼在/大門上'), order('紅紅的/春/貼在/大門上'), order('老師/把/書/放在/桌上')
+      ] },
+      { no: '語文天地一', name: '句號和逗號', qs: [
+        pick('「。」叫做什麼？', '句號', '逗號', '問號'),
+        pick('「，」叫做什麼？', '逗號', '句號', '問號'),
+        pick('一句話說完了，要用什麼？', '。', '，'),
+        pick('話還沒說完，要停一下，用什麼？', '，', '。'),
+        pick('小船在水上走＿', '。', '，'),
+        pick('天氣很好＿我們去公園玩。', '，', '。'),
+        pick('放學了，我和爸爸一起回家＿', '。', '，'),
+        pick('山上有花＿也有小鳥。', '，', '。'),
+        pick('自我介紹時，先說什麼？', '大家好', '再見', '晚安'),
+        pick('自我介紹時，要說什麼？', '我的名字和喜歡的事', '別人的悄悄話', '今天的天氣'),
+        pick('別人說話時，我們要怎麼做？', '看著他，專心聽', '一直說話', '跑來跑去'),
+        pick('小兔請小狗來家裡玩。小狗帶了一朵花送給小兔，小兔好開心。小狗帶了什麼？', '一朵花', '一條魚', '一本書'),
+        pick('下雨了，小貓沒有傘。小鳥飛過來，把大葉子送給小貓。誰幫了小貓？', '小鳥', '小狗', '小魚'),
+        pick('弟弟的球掉到水裡了。爸爸用網子把球拿回來。球掉到哪裡？', '水裡', '山上', '家裡'),
+        order('大家好，/我叫/小星。'), order('下課了，/我們/一起/玩。')
+      ] },
+      { no: '語文天地二', name: '相反詞和部首', qs: [
+        pick('「大」的相反是什麼？', '小', '天', '多'),
+        pick('「上」的相反是什麼？', '下', '左', '前'),
+        pick('「左」的相反是什麼？', '右', '上', '後'),
+        pick('「裡」的相反是什麼？', '外', '上', '前'),
+        pick('哪個字和「河」的部首一樣？', '泡', '抱', '船'),
+        pick('哪個字和「叫」的部首一樣？', '吐', '地', '打'),
+        pick('哪個字和「把」的部首一樣？', '抱', '爸', '泡'),
+        pick('哪個字和「花」的部首一樣？', '草', '紅', '家'),
+        pick('哪個字和「你」的部首一樣？', '他', '地', '好'),
+        pick('「媽」的部首是什麼？', '女', '馬', '口'),
+        pick('「吹」的部首是什麼？', '口', '欠', '木'),
+        pick('＿天空是藍色的？', '為什麼', '有沒有', '什麼'),
+        pick('你在做＿？', '什麼', '為什麼', '有沒有'),
+        pick('你＿看到我的書包？', '有沒有', '什麼', '哪個'),
+        pick('「小狗在公園裡跑步。」「在公園裡」說的是：', '什麼地方', '誰', '做什麼事'),
+        pick('「妹妹在房子裡唱歌。」「妹妹」說的是：', '誰', '什麼地方', '做什麼事'),
+        order('小魚/在水裡/游來游去', 0, '🐟🌊'), order('小鳥/在樹上/唱歌', 0, '🐦🌳🎵'), order('弟弟/在床上/睡覺', 0, '👦🛏️💤')
+      ] }
+    ];
+
+    // 每個國字最常用的注音
+    const READ = {
+      士: 'ㄕˋ',       一: 'ㄧ', 七: 'ㄑㄧ', 三: 'ㄙㄢ', 上: 'ㄕㄤˋ', 下: 'ㄒㄧㄚˋ', 不: 'ㄅㄨˋ', 中: 'ㄓㄨㄥ', 串: 'ㄔㄨㄢˋ', 主: 'ㄓㄨˇ', 也: 'ㄧㄝˇ',
+      乾: 'ㄍㄢ', 了: '˙ㄌㄜ', 事: 'ㄕˋ', 二: 'ㄦˋ', 五: 'ㄨˇ', 些: 'ㄒㄧㄝ', 亮: 'ㄌㄧㄤˋ', 人: 'ㄖㄣˊ', 什: 'ㄕㄣˊ', 今: 'ㄐㄧㄣ',
+      介: 'ㄐㄧㄝˋ', 他: 'ㄊㄚ', 以: 'ㄧˇ', 但: 'ㄉㄢˋ', 住: 'ㄓㄨˋ', 你: 'ㄋㄧˇ', 來: 'ㄌㄞˊ', 個: 'ㄍㄜˋ', 們: '˙ㄇㄣ', 候: 'ㄏㄡˋ',
+      做: 'ㄗㄨㄛˋ', 停: 'ㄊㄧㄥˊ', 傘: 'ㄙㄢˇ', 像: 'ㄒㄧㄤˋ', 充: 'ㄔㄨㄥ', 先: 'ㄒㄧㄢ', 兔: 'ㄊㄨˋ', 兩: 'ㄌㄧㄤˇ', 公: 'ㄍㄨㄥ', 六: 'ㄌㄧㄡˋ',
+      再: 'ㄗㄞˋ', 冠: 'ㄍㄨㄢ', 出: 'ㄔㄨ', 別: 'ㄅㄧㄝˊ', 到: 'ㄉㄠˋ', 前: 'ㄑㄧㄢˊ', 加: 'ㄐㄧㄚ', 動: 'ㄉㄨㄥˋ', 包: 'ㄅㄠ', 印: 'ㄧㄣˋ',
+      原: 'ㄩㄢˊ', 厲: 'ㄌㄧˋ', 去: 'ㄑㄩˋ', 友: 'ㄧㄡˇ', 反: 'ㄈㄢˇ', 口: 'ㄎㄡˇ', 句: 'ㄐㄩˋ', 叫: 'ㄐㄧㄠˋ', 可: 'ㄎㄜˇ', 右: 'ㄧㄡˋ',
+      吃: 'ㄔ', 吉: 'ㄐㄧˊ', 同: 'ㄊㄨㄥˊ', 名: 'ㄇㄧㄥˊ', 吐: 'ㄊㄨˇ', 向: 'ㄒㄧㄤˋ', 吹: 'ㄔㄨㄟ', 呢: '˙ㄋㄜ', 呼: 'ㄏㄨ', 和: 'ㄏㄢˋ',
+      哥: 'ㄍㄜ', 哪: 'ㄋㄚˇ', 唱: 'ㄔㄤˋ', 問: 'ㄨㄣˋ', 喜: 'ㄒㄧˇ', 喝: 'ㄏㄜ', 嘔: 'ㄡˇ', 嚇: 'ㄒㄧㄚˋ', 四: 'ㄙˋ', 回: 'ㄏㄨㄟˊ',
+      因: 'ㄧㄣ', 圈: 'ㄑㄩㄢ', 國: 'ㄍㄨㄛˊ', 園: 'ㄩㄢˊ', 圓: 'ㄩㄢˊ', 圖: 'ㄊㄨˊ', 土: 'ㄊㄨˇ', 在: 'ㄗㄞˋ', 地: 'ㄉㄧˋ', 坐: 'ㄗㄨㄛˋ',
+      城: 'ㄔㄥˊ', 場: 'ㄔㄤˇ', 塔: 'ㄊㄚˇ', 壞: 'ㄏㄨㄞˋ', 外: 'ㄨㄞˋ', 多: 'ㄉㄨㄛ', 大: 'ㄉㄚˋ', 天: 'ㄊㄧㄢ', 太: 'ㄊㄞˋ', 奇: 'ㄑㄧˊ',
+      女: 'ㄋㄩˇ', 奶: 'ㄋㄞˇ', 好: 'ㄏㄠˇ', 妹: 'ㄇㄟˋ', 姐: 'ㄐㄧㄝˇ', 姨: 'ㄧˊ', 媽: 'ㄇㄚ', 子: '˙ㄗ', 字: 'ㄗˋ', 學: 'ㄒㄩㄝˊ',
+      安: 'ㄢ', 完: 'ㄨㄢˊ', 害: 'ㄏㄞˋ', 家: 'ㄐㄧㄚ', 寫: 'ㄒㄧㄝˇ', 專: 'ㄓㄨㄢ', 對: 'ㄉㄨㄟˋ', 小: 'ㄒㄧㄠˇ', 少: 'ㄕㄠˇ', 就: 'ㄐㄧㄡˋ',
+      尾: 'ㄨㄟˇ', 山: 'ㄕㄢ', 工: 'ㄍㄨㄥ', 左: 'ㄗㄨㄛˇ', 己: 'ㄐㄧˇ', 巴: 'ㄅㄚ', 市: 'ㄕˋ', 師: 'ㄕ', 帶: 'ㄉㄞˋ', 常: 'ㄔㄤˊ',
+      幫: 'ㄅㄤ', 平: 'ㄆㄧㄥˊ', 幸: 'ㄒㄧㄥˋ', 幾: 'ㄐㄧˇ', 床: 'ㄔㄨㄤˊ', 序: 'ㄒㄩˋ', 弟: 'ㄉㄧˋ', 張: 'ㄓㄤ', 影: 'ㄧㄥˇ', 很: 'ㄏㄣˇ',
+      後: 'ㄏㄡˋ', 得: '˙ㄉㄜ', 從: 'ㄘㄨㄥˊ', 心: 'ㄒㄧㄣ', 念: 'ㄋㄧㄢˋ', 怎: 'ㄗㄣˇ', 思: 'ㄙ', 悄: 'ㄑㄧㄠˇ', 情: 'ㄑㄧㄥˊ', 想: 'ㄒㄧㄤˇ',
+      意: 'ㄧˋ', 愛: 'ㄞˋ', 應: 'ㄧㄥ', 成: 'ㄔㄥˊ', 我: 'ㄨㄛˇ', 戲: 'ㄒㄧˋ', 房: 'ㄈㄤˊ', 手: 'ㄕㄡˇ', 才: 'ㄘㄞˊ', 打: 'ㄉㄚˇ',
+      找: 'ㄓㄠˇ', 把: 'ㄅㄚˇ', 抱: 'ㄅㄠˋ', 拍: 'ㄆㄞ', 招: 'ㄓㄠ', 拼: 'ㄆㄧㄣ', 拿: 'ㄋㄚˊ', 按: 'ㄢˋ', 掉: 'ㄉㄧㄠˋ', 排: 'ㄆㄞˊ',
+      搖: 'ㄧㄠˊ', 搬: 'ㄅㄢ', 摺: 'ㄓㄜˊ', 擁: 'ㄩㄥˇ', 操: 'ㄘㄠ', 放: 'ㄈㄤˋ', 文: 'ㄨㄣˊ', 新: 'ㄒㄧㄣ', 方: 'ㄈㄤ', 早: 'ㄗㄠˇ',
+      星: 'ㄒㄧㄥ', 春: 'ㄔㄨㄣ', 是: 'ㄕˋ', 時: 'ㄕˊ', 晃: 'ㄏㄨㄤˋ', 晚: 'ㄨㄢˇ', 景: 'ㄐㄧㄥˇ', 暖: 'ㄋㄨㄢˇ', 書: 'ㄕㄨ', 最: 'ㄗㄨㄟˋ',
+      會: 'ㄏㄨㄟˋ', 月: 'ㄩㄝˋ', 有: 'ㄧㄡˇ', 朋: 'ㄆㄥˊ', 服: 'ㄈㄨˊ', 木: 'ㄇㄨˋ', 本: 'ㄅㄣˇ', 朵: 'ㄉㄨㄛˇ', 果: 'ㄍㄨㄛˇ', 校: 'ㄒㄧㄠˋ',
+      格: 'ㄍㄜˊ', 案: 'ㄢˋ', 桌: 'ㄓㄨㄛ', 條: 'ㄊㄧㄠˊ', 梯: 'ㄊㄧ', 棒: 'ㄅㄤˋ', 椅: 'ㄧˇ', 楓: 'ㄈㄥ', 樣: 'ㄧㄤˋ', 樹: 'ㄕㄨˋ',
+      欠: 'ㄑㄧㄢˋ', 次: 'ㄘˋ', 歌: 'ㄍㄜ', 歡: 'ㄏㄨㄢ', 步: 'ㄅㄨˋ', 每: 'ㄇㄟˇ', 比: 'ㄅㄧˇ', 氣: 'ㄑㄧˋ', 水: 'ㄕㄨㄟˇ', 求: 'ㄑㄧㄡˊ',
+      汽: 'ㄑㄧˋ', 沉: 'ㄔㄣˊ', 沒: 'ㄇㄟˊ', 河: 'ㄏㄜˊ', 油: 'ㄧㄡˊ', 泡: 'ㄆㄠˋ', 泥: 'ㄋㄧˊ', 泳: 'ㄩㄥˇ', 洗: 'ㄒㄧˇ', 流: 'ㄌㄧㄡˊ',
+      海: 'ㄏㄞˇ', 淨: 'ㄐㄧㄥˋ', 游: 'ㄧㄡˊ', 溜: 'ㄌㄧㄡ', 溫: 'ㄨㄣ', 滑: 'ㄏㄨㄚˊ', 滿: 'ㄇㄢˇ', 漂: 'ㄆㄧㄠˋ', 澡: 'ㄗㄠˇ', 火: 'ㄏㄨㄛˇ',
+      為: 'ㄨㄟˋ', 然: 'ㄖㄢˊ', 父: 'ㄈㄨˋ', 爸: 'ㄅㄚˋ', 爺: 'ㄧㄝˊ', 牆: 'ㄑㄧㄤˊ', 片: 'ㄆㄧㄢˋ', 狗: 'ㄍㄡˇ', 猴: 'ㄏㄡˊ', 王: 'ㄨㄤˊ',
+      玩: 'ㄨㄢˊ', 玫: 'ㄇㄟˊ', 球: 'ㄑㄧㄡˊ', 瑰: 'ㄍㄨㄟ', 瓶: 'ㄆㄧㄥˊ', 用: 'ㄩㄥˋ', 留: 'ㄌㄧㄡˊ', 畫: 'ㄏㄨㄚˋ', 白: 'ㄅㄞˊ', 的: '˙ㄉㄜ',
+      皮: 'ㄆㄧˊ', 目: 'ㄇㄨˋ', 直: 'ㄓˊ', 相: 'ㄒㄧㄤ', 看: 'ㄎㄢˋ', 真: 'ㄓㄣ', 眼: 'ㄧㄢˇ', 睛: 'ㄐㄧㄥ', 睡: 'ㄕㄨㄟˋ', 石: 'ㄕˊ',
+      研: 'ㄧㄢˊ', 碰: 'ㄆㄥˋ', 確: 'ㄑㄩㄝˋ', 福: 'ㄈㄨˊ', 種: 'ㄓㄨㄥˋ', 究: 'ㄐㄧㄡˋ', 空: 'ㄎㄨㄥ', 笑: 'ㄒㄧㄠˋ', 第: 'ㄉㄧˋ', 等: 'ㄉㄥˇ',
+      答: 'ㄉㄚˊ', 節: 'ㄐㄧㄝˊ', 紅: 'ㄏㄨㄥˊ', 紙: 'ㄓˇ', 紹: 'ㄕㄠˋ', 結: 'ㄐㄧㄝˊ', 給: 'ㄍㄟˇ', 網: 'ㄨㄤˇ', 綿: 'ㄇㄧㄢˊ', 總: 'ㄗㄨㄥˇ',
+      缸: 'ㄍㄤ', 罵: 'ㄇㄚˋ', 羊: 'ㄧㄤˊ', 美: 'ㄇㄟˇ', 習: 'ㄒㄧˊ', 老: 'ㄌㄠˇ', 耳: 'ㄦˇ', 聞: 'ㄨㄣˊ', 聲: 'ㄕㄥ', 聽: 'ㄊㄧㄥ',
+      能: 'ㄋㄥˊ', 臉: 'ㄌㄧㄢˇ', 自: 'ㄗˋ', 船: 'ㄔㄨㄢˊ', 色: 'ㄙㄜˋ', 花: 'ㄏㄨㄚ', 草: 'ㄘㄠˇ', 葉: 'ㄧㄝˋ', 著: '˙ㄓㄜ', 藍: 'ㄌㄢˊ',
+      號: 'ㄏㄠˋ', 蛙: 'ㄨㄚ', 螂: 'ㄌㄤˊ', 蟑: 'ㄓㄤ', 被: 'ㄅㄟˋ', 裡: 'ㄌㄧˇ', 複: 'ㄈㄨˋ', 要: 'ㄧㄠˋ', 見: 'ㄐㄧㄢˋ', 親: 'ㄑㄧㄣ',
+      覺: 'ㄐㄩㄝˊ', 角: 'ㄐㄧㄠˇ', 解: 'ㄐㄧㄝˇ', 記: 'ㄐㄧˋ', 許: 'ㄒㄩˇ', 詞: 'ㄘˊ', 試: 'ㄕˋ', 詩: 'ㄕ', 話: 'ㄏㄨㄚˋ', 認: 'ㄖㄣˋ',
+      語: 'ㄩˇ', 說: 'ㄕㄨㄛ', 誰: 'ㄕㄟˊ', 課: 'ㄎㄜˋ', 請: 'ㄑㄧㄥˇ', 謝: 'ㄒㄧㄝˋ', 變: 'ㄅㄧㄢˋ', 讓: 'ㄖㄤˋ', 貓: 'ㄇㄠ', 買: 'ㄇㄞˇ',
+      貼: 'ㄊㄧㄝ', 賽: 'ㄙㄞˋ', 走: 'ㄗㄡˇ', 起: 'ㄑㄧˇ', 跑: 'ㄆㄠˇ', 跟: 'ㄍㄣ', 路: 'ㄌㄨˋ', 跳: 'ㄊㄧㄠˋ', 車: 'ㄔㄜ', 輛: 'ㄌㄧㄤˋ',
+      轉: 'ㄓㄨㄢˇ', 迎: 'ㄧㄥˊ', 追: 'ㄓㄨㄟ', 送: 'ㄙㄨㄥˋ', 逗: 'ㄉㄡˋ', 這: 'ㄓㄜˋ', 進: 'ㄐㄧㄣˋ', 遊: 'ㄧㄡˊ', 運: 'ㄩㄣˋ', 過: 'ㄍㄨㄛˋ',
+      選: 'ㄒㄩㄢˇ', 還: 'ㄏㄞˊ', 邊: 'ㄅㄧㄢ', 那: 'ㄋㄚˋ', 部: 'ㄅㄨˋ', 都: 'ㄉㄡ', 金: 'ㄐㄧㄣ', 鎖: 'ㄙㄨㄛˇ', 長: 'ㄔㄤˊ', 門: 'ㄇㄣˊ',
+      開: 'ㄎㄞ', 間: 'ㄐㄧㄢ', 闖: 'ㄔㄨㄤˇ', 關: 'ㄍㄨㄢ', 阿: 'ㄚ', 院: 'ㄩㄢˋ', 隻: 'ㄓ', 雖: 'ㄙㄨㄟ', 雨: 'ㄩˇ', 雲: 'ㄩㄣˊ',
+      電: 'ㄉㄧㄢˋ', 青: 'ㄑㄧㄥ', 靜: 'ㄐㄧㄥˋ', 面: 'ㄇㄧㄢˋ', 頁: 'ㄧㄝˋ', 頂: 'ㄉㄧㄥˇ', 順: 'ㄕㄨㄣˋ', 頭: 'ㄊㄡˊ', 題: 'ㄊㄧˊ', 風: 'ㄈㄥ',
+      飛: 'ㄈㄟ', 養: 'ㄧㄤˇ', 館: 'ㄍㄨㄢˇ', 首: 'ㄕㄡˇ', 香: 'ㄒㄧㄤ', 馨: 'ㄒㄧㄣ', 馬: 'ㄇㄚˇ', 高: 'ㄍㄠ', 髮: 'ㄈㄚˇ', 魚: 'ㄩˊ',
+      鳥: 'ㄋㄧㄠˇ', 麗: 'ㄌㄧˋ', 麼: '˙ㄇㄜ', 黏: 'ㄋㄧㄢˊ', 黑: 'ㄏㄟ', 點: 'ㄉㄧㄢˇ'
+    };
+    // 念法和 READ 不一樣的詞
+    const WORDS = {
+      '爸爸': 'ㄅㄚˋ ˙ㄅㄚ', '媽媽': 'ㄇㄚ ˙ㄇㄚ', '姐姐': 'ㄐㄧㄝˇ ˙ㄐㄧㄝ', '弟弟': 'ㄉㄧˋ ˙ㄉㄧ', '妹妹': 'ㄇㄟˋ ˙ㄇㄟ',
+      '哥哥': 'ㄍㄜ ˙ㄍㄜ', '爺爺': 'ㄧㄝˊ ˙ㄧㄝ', '奶奶': 'ㄋㄞˇ ˙ㄋㄞ', '三種': 'ㄙㄢ ㄓㄨㄥˇ', '回應': 'ㄏㄨㄟˊ ㄧㄥˋ', '空格': 'ㄎㄨㄥˋ ㄍㄜˊ', '謝謝': 'ㄒㄧㄝˋ ˙ㄒㄧㄝ', '尾巴': 'ㄨㄟˇ ˙ㄅㄚ', '主角': 'ㄓㄨˇ ㄐㄩㄝˊ', '轉圈': 'ㄓㄨㄢˋ ㄑㄩㄢ',
+      '第一': 'ㄉㄧˋ ㄧ', '天地一': 'ㄊㄧㄢ ㄉㄧˋ ㄧ', '認為': 'ㄖㄣˋ ㄨㄟˊ', '好奇': 'ㄏㄠˋ ㄑㄧˊ', '目的': 'ㄇㄨˋ ㄉㄧˋ', '的確': 'ㄉㄧˊ ㄑㄩㄝˋ',
+      '和平': 'ㄏㄜˊ ㄆㄧㄥˊ', '暖和': 'ㄋㄨㄢˇ ˙ㄏㄨㄛ', '要求': 'ㄧㄠ ㄑㄧㄡˊ', '沉沒': 'ㄔㄣˊ ㄇㄛˋ', '嘔吐': 'ㄡˇ ㄊㄨˋ',
+      '說服': 'ㄕㄨㄟˋ ㄈㄨˊ', '都市': 'ㄉㄨ ㄕˋ', '了解': 'ㄌㄧㄠˇ ㄐㄧㄝˇ', '覺得': 'ㄐㄩㄝˊ ˙ㄉㄜ', '睡覺': 'ㄕㄨㄟˋ ㄐㄧㄠˋ',
+      '得第一': 'ㄉㄜˊ ㄉㄧˋ ㄧ'
+    };
+    const MAXW = Math.max(...Object.keys(WORDS).map(w => w.length));
+
+    // ───────── 注音 ─────────
+    const $ = id => document.getElementById(id);
+    function readings(text) {
+      const cs = [...text], out = [];
+      for (let i = 0; i < cs.length;) {
+        let hit = 0;
+        for (let n = MAXW; n > 1; n--) {
+          const w = cs.slice(i, i + n).join('');
+          if (WORDS[w]) { out.push(...WORDS[w].split(' ')); hit = n; break; }
+        }
+        if (hit) { i += hit; continue; }
+        out.push(READ[cs[i]] || '');
+        i++;
+      }
+      // 「一」「不」的變調
+      cs.forEach((c, i) => {
+        const next = out[i + 1] || '';
+        if (c === '一' && cs[i - 1] !== '第' && cs[i - 1] !== '地' && next) out[i] = /[ˋ˙]/.test(next) ? 'ㄧˊ' : 'ㄧˋ';
+        if (c === '不' && next.includes('ˋ')) out[i] = 'ㄅㄨˊ';
+      });
+      return out;
+    }
+    function side(z, solo) {
+      const tone = (z.match(/[ˊˇˋ]/) || [''])[0];
+      const light = z.includes('˙') ? '<span class="zy-light">˙</span>' : '';
+      const body = [...z.replace(/[ˊˇˋ˙]/g, '')].map(s => `<span>${s}</span>`).join('');
+      return `<span class="zy-side${solo ? ' solo' : ''}"><span class="zy-body">${light}${body}</span><span class="zy-tone">${tone}</span></span>`;
+    }
+    const glyph = (c, z) => z ? `<span class="zy">${c}${side(z)}</span>` : c;
+    // 把文字加上注音；標點跟前一個字綁在一起，不會跑到行首
+    function mark(text, blank = '') {
+      const zs = readings(text), out = [];
+      [...text].forEach((c, i) => {
+        const h = c === '＿' ? (blank || '<span class="blank">？</span>') : glyph(c, zs[i]);
+        const prev = [...text][i - 1];
+        if (out.length && (/[，。？！：」]/.test(c) || prev === '「')) out[out.length - 1] += h;
+        else out.push(h);
+      });
+      return out.map(h => `<span class="nb">${h}</span>`).join('');
+    }
+    const label = (text, html = mark(text)) => `<span role="img" aria-label="${text.replace(/＿/g, '空格')}">${html}</span>`;
+    const flowers = (n, big) => `<span class="flowers${big ? ' big' : ''}" role="img" aria-label="${n} 朵花">${[1, 2, 3].map(i => `<svg class="${i > n ? 'f-off' : ''}" viewBox="0 0 40 40"><use href="#flower"/></svg>`).join('')}</span>`;
+
+    // ───────── 紀錄、聲音 ─────────
+    const KEY = 'rapunzel-chinese-v1';
+    let save = { best: {}, seen: {}, sound: true };
+    try { save = { ...save, ...JSON.parse(localStorage.getItem(KEY) || '{}') }; } catch (e) {}
+    const store = () => { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch (e) {} };
+
+    let ctx;
+    function tones(list) {
+      if (!save.sound) return;
+      try {
+        ctx = ctx || new (window.AudioContext || window.webkitAudioContext)();
+        ctx.resume();
+        list.forEach((f, i) => {
+          const o = ctx.createOscillator(), g = ctx.createGain(), t = ctx.currentTime + i * 0.12;
+          o.type = 'triangle'; o.frequency.value = f;
+          g.gain.setValueAtTime(0.18, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.3);
+          o.connect(g).connect(ctx.destination); o.start(t); o.stop(t + 0.32);
+        });
+      } catch (e) {}
+    }
+    const hush = () => { if ('speechSynthesis' in window) speechSynthesis.cancel(); };
+    function speak(text) {
+      if (!('speechSynthesis' in window)) return;
+      hush();
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = 'zh-TW'; u.rate = 0.8;
+      const v = speechSynthesis.getVoices().find(x => /zh[-_]TW/i.test(x.lang));
+      if (v) u.voice = v;
+      speechSynthesis.speak(u);
+    }
+
+    // ───────── 高塔地圖 ─────────
+    const shuffle = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+    const cleared = () => LEVELS.filter((_, i) => save.best[i]).length;
+    function show(id) {
+      hush();
+      ['map', 'quiz', 'done'].forEach(x => { $(x).hidden = x !== id; });
+      $('home').hidden = id !== 'map'; $('back').hidden = id === 'map';
+      window.scrollTo(0, 0);
+    }
+    function drawBraid() {
+      const n = cleared(), floors = document.querySelectorAll('.floor');
+      const end = n ? floors[n - 1].offsetTop + floors[n - 1].offsetHeight - 24 : 24;
+      $('braid').style.height = (n === LEVELS.length ? $('tower').offsetHeight - 6 : end) + 'px';
+    }
+    function drawMap() {
+      const n = cleared(), all = n === LEVELS.length;
+      const next = LEVELS.findIndex((_, i) => !save.best[i]);
+      document.querySelectorAll('.floor').forEach(f => f.remove());
+      LEVELS.forEach((lv, i) => {
+        const li = document.createElement('li');
+        li.className = 'floor';
+        li.innerHTML = `<button class="lv${i === next ? ' next' : ''}" aria-label="${lv.no} ${lv.name}，${save.best[i] || 0} 朵花"><small>${mark(lv.no)}</small><b>${mark(lv.name)}</b>${flowers(save.best[i] || 0)}</button>`;
+        li.firstChild.onclick = () => start(i);
+        $('tower').appendChild(li);
+      });
+      $('story').innerHTML = label(all ? '頭髮碰到地上，公主出來了！' : '每過一關，公主的頭髮就會變長。');
+      $('groundText').innerHTML = label(all ? '謝謝你！我們一起玩。' : '小兔在等公主下來玩。');
+      $('inTower').style.display = all ? 'none' : '';
+      $('friends').setAttribute('viewBox', all ? '0 0 240 120' : '0 0 120 120');
+      $('friends').style.width = all ? '240px' : '';
+      $('friends').innerHTML = '<use href="#rabbit" width="120" height="120"/>' + (all ? '<use href="#princess" x="120" width="120" height="120"/>' : '');
+      show('map');
+      drawBraid();
+    }
+
+    // ───────── 出題 ─────────
+    const ORDER = ['pick', 'multi', 'zy', 'han', 'order'];
+    const id = q => q.t + ':' + (q.q || q.w || q.a.join(''));
+    // 先出上次答錯的，再出沒看過的；各種題型輪流抽
+    function draw(pool, n) {
+      const rank = q => ({ w: 0, r: 2 })[save.seen[id(q)]] ?? 1;
+      const groups = ORDER.map(t => shuffle(pool.filter(q => q.t === t)).sort((a, b) => rank(a) - rank(b)));
+      const out = [];
+      while (out.length < n && groups.some(g => g.length)) {
+        groups.forEach((g, i) => { for (let k = ORDER[i] === 'pick' ? 2 : 1; k && g.length && out.length < n; k--) out.push(g.shift()); });
+      }
+      return out.sort((a, b) => ORDER.indexOf(a.t) - ORDER.indexOf(b.t));
+    }
+
+    let run = null;
+    function start(level) {
+      const pool = level === 'all' ? LEVELS.flatMap(l => l.qs) : LEVELS[level].qs;
+      const list = draw(pool, level === 'all' ? 15 : 10);
+      run = { level, list, total: list.length, i: 0, first: 0, missed: [] };
+      show('quiz');
+      ask();
+    }
+
+    function ask() {
+      hush();
+      const q = run.list[run.i], redo = run.i >= run.total;
+      let tried = false, over = false;
+      $('fill').style.width = (run.i / run.list.length * 100) + '%';
+      $('count').textContent = `${run.i + 1} / ${run.list.length}`;
+      $('fb').textContent = ''; $('fb').className = 'fb'; $('act').innerHTML = '';
+      const body = $('body');
+      body.innerHTML = '';
+      const title = { pick: (q.q || '').includes('＿') ? '哪一個放進空格最好？' : '選出對的答案。', multi: '選出三個對的答案。', zy: '紅色的字怎麼念？', han: '哪一個國字才對？', order: '按順序點一點，排成一句話。' }[q.t];
+      $('ask').innerHTML = label((redo ? '再試一次！' : '') + title);
+      // 考注音和國字時，念出來就等於說答案，所以答對後才能聽
+      $('say').hidden = q.t === 'zy' || q.t === 'han';
+      let spoken = q.q ? q.q.replace(/＿/g, '，什麼，') : title;
+      if (q.t === 'pick' && !/^[，。]$/.test(q.o[0])) spoken += '。' + q.o.slice().sort().join('。');
+      $('say').onclick = () => speak(spoken);
+
+      const miss = el => {
+        if (!tried && !redo) { run.missed.push(q); save.seen[id(q)] = 'w'; store(); }
+        tried = true;
+        tones([240, 200]);
+        $('fb').className = 'fb bad'; $('fb').innerHTML = label('再想一想！');
+        if (el) { el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake'); }
+      };
+      const win = (full, shown) => {
+        if (over) return;
+        over = true;
+        if (!tried) { if (!redo) run.first++; save.seen[id(q)] = 'r'; store(); }
+        tones([523, 659, 784]);
+        $('fb').className = 'fb good';
+        $('fb').innerHTML = label(shown ? '看一看，這樣排才對。' : ['答對了！', '你好棒！', '真厲害！'][run.i % 3]);
+        $('say').hidden = false; $('say').onclick = () => speak(full);
+        $('fill').style.width = ((run.i + 1) / run.list.length * 100) + '%';
+        const b = document.createElement('button');
+        b.className = 'main-btn'; b.innerHTML = label('下一題');
+        b.onclick = next;
+        $('act').appendChild(b); b.focus({ preventScroll: true });
+        b.scrollIntoView({ block: 'nearest' });
+      };
+
+      if (q.t === 'order') return askOrder(q, body, miss, win);
+
+      const qEl = document.createElement('div');
+      const box = document.createElement('div');
+      body.append(qEl, box);
+      const option = (html, name, cls) => {
+        const b = document.createElement('button');
+        b.className = 'opt ' + (cls || ''); b.innerHTML = html; b.setAttribute('aria-label', name);
+        box.appendChild(b); return b;
+      };
+      const finish = b => { box.querySelectorAll('.opt').forEach(x => { x.disabled = true; }); if (b) b.classList.add('yes'); };
+
+      if (q.t === 'multi') {
+        qEl.className = 'q'; qEl.innerHTML = label(q.q);
+        box.className = 'opts short five';
+        let got = 0;
+        shuffle([...q.o, ...q.x]).forEach(o => {
+          const b = option(mark(o), o);
+          b.onclick = () => {
+            b.disabled = true;
+            if (q.o.includes(o)) {
+              b.classList.add('yes');
+              if (++got === q.o.length) { finish(); win(q.o.join('，')); } else tones([523]);
+            } else { b.classList.add('no'); miss(b); }
+          };
+        });
+        return;
+      }
+
+      const word = (q.w || '').replace(/[[\]]/g, '');
+      let right, all, html;
+      if (q.t === 'pick') {
+        qEl.className = 'q'; qEl.innerHTML = label(q.q);
+        right = q.o[0]; all = q.o;
+        html = o => mark(o);
+        box.className = 'opts ' + (Math.max(...all.map(o => o.length)) <= 4 ? 'short' : 'long');
+      } else {
+        const [pre, c, post] = q.w.split(/[[\]]/), zs = readings(word);
+        const at = pre.length;
+        const paint = mid => [...word].map((ch, i) => i === at ? mid : glyph(ch, zs[i])).join('');
+        qEl.className = 'q word';
+        if (word.length > 3) qEl.style.fontSize = 'clamp(2rem, 10vw, 3.4rem)';
+        if (q.t === 'zy') {
+          right = q.o[0]; all = q.o; html = o => side(o, true);
+          qEl.innerHTML = paint(`<span class="hit">${c}</span>`);
+          qEl.done = () => { qEl.innerHTML = paint(`<span class="hit">${glyph(c, right)}</span>`); };
+        } else {
+          right = c; all = [c, ...q.x]; html = o => o;
+          qEl.innerHTML = paint(`<span class="blank">${side(q.z)}</span>`);
+          qEl.done = () => { qEl.innerHTML = paint(`<span class="blank full">${glyph(c, q.z)}</span>`); };
+        }
+        box.className = 'opts short';
+      }
+      shuffle(all).forEach(o => {
+        const b = option(html(o), o, q.t !== 'pick' || /^[，。]$/.test(o) ? 'glyph' : '');
+        b.onclick = () => {
+          b.disabled = true;
+          if (o !== right) { b.classList.add('no'); return miss(b); }
+          finish(b);
+          if (qEl.done) qEl.done();
+          else if (q.q.includes('＿')) qEl.innerHTML = label(q.q.replace('＿', right), fillIn(q.q, right));
+          win(q.t === 'pick' ? (q.q.includes('＿') ? q.q.replace('＿', right) : right) : word);
+        };
+      });
+    }
+    // 把答案放回句子，並用完整的句子重新算變調
+    function fillIn(text, ans) {
+      const at = text.indexOf('＿'), full = text.replace('＿', ans), zs = readings(full);
+      const cs = [...full];
+      const mid = cs.slice(at, at + ans.length).map((c, i) => glyph(c, zs[at + i])).join('');
+      const out = [];
+      cs.forEach((c, i) => {
+        if (i > at && i < at + ans.length) return;
+        const h = i === at ? `<span class="blank full">${mid}</span>` : glyph(c, zs[i]);
+        if (out.length && (/[，。？！：」]/.test(c) || cs[i - 1] === '「')) out[out.length - 1] += h; else out.push(h);
+      });
+      return out.map(h => `<span class="nb">${h}</span>`).join('');
+    }
+
+    function askOrder(q, body, miss, win) {
+      const answer = q.a.join('');
+      const ok = [answer, ...(q.alt || [])];
+      body.innerHTML = (q.pic ? `<div class="pic" aria-hidden="true">${q.pic}</div>` : '') + '<div class="slots"></div><div class="tiles"></div>';
+      const slots = body.querySelector('.slots'), tiles = body.querySelector('.tiles');
+      let mix; do { mix = shuffle(q.a); } while (ok.includes(mix.join('')));
+      let fails = 0;
+      const settle = shown => {
+        slots.classList.add('yes');
+        body.querySelectorAll('.opt').forEach(x => { x.disabled = true; });
+        win([...slots.children].map(x => x.dataset.w).join(''), shown);
+      };
+      mix.forEach(w => {
+        const b = document.createElement('button');
+        b.className = 'opt'; b.dataset.w = w; b.innerHTML = mark(w); b.setAttribute('aria-label', w);
+        b.onclick = () => {
+          (b.parentElement === tiles ? slots : tiles).appendChild(b);
+          if (tiles.children.length) return;
+          if (ok.includes([...slots.children].map(x => x.dataset.w).join(''))) return settle(false);
+          miss(slots);
+          fails++;
+          if (fails < 3) { [...slots.children].forEach(x => tiles.appendChild(x)); return; }
+          const rest = [...slots.children];
+          q.a.forEach(x => slots.appendChild(rest.splice(rest.findIndex(r => r.dataset.w === x), 1)[0]));
+          settle(true);
+        };
+        tiles.appendChild(b);
+      });
+    }
+
+    function next() {
+      run.i++;
+      if (run.i === run.total && run.missed.length) run.list = run.list.concat(run.missed);
+      if (run.i < run.list.length) { ask(); $('quiz').scrollIntoView(); return; }
+      const rate = run.first / run.total, stars = rate >= 0.9 ? 3 : rate >= 0.7 ? 2 : 1;
+      const before = cleared();
+      if (run.level !== 'all') { save.best[run.level] = Math.max(save.best[run.level] || 0, stars); store(); }
+      const grew = cleared() > before;
+      const full = q => q.t === 'zy' || q.t === 'han' ? q.w.replace(/[[\]]/g, '') : q.t === 'order' ? q.a.join('') : q.t === 'multi' ? q.o.join('、') : q.q.includes('＿') ? q.q.replace('＿', q.o[0]) : q.o[0];
+      $('done').innerHTML = `<div class="card">
+        <svg class="face" viewBox="0 0 120 120" aria-hidden="true"><use href="#princess"/></svg>
+        <h2>${label('過關了！')}</h2>
+        ${flowers(stars, true)}
+        <p>${mark('第一次就答對')} ${run.first} / ${run.total}</p>
+        ${grew ? `<p>${label('公主的頭髮變長了！')}</p>` : ''}
+        ${run.missed.length ? `<p>${label('這些再看一看：')}</p><div class="fix">${run.missed.map(q => `<span class="w">${label(full(q))}</span>`).join('')}</div>` : ''}
+        <div class="btns"><button class="main-btn" id="toMap">${label('回高塔')}</button><button class="main-btn alt" id="again">${label('再玩一次')}</button></div></div>`;
+      show('done');
+      tones([523, 659, 784, 1047]);
+      $('toMap').onclick = drawMap;
+      $('again').onclick = () => start(run.level);
+    }
+
+    // ───────── 開始 ─────────
+    document.querySelectorAll('[data-zy]').forEach(el => { el.innerHTML = label(el.dataset.zy); });
+    $('back').onclick = drawMap;
+    $('review').onclick = () => start('all');
+    const paintSound = () => $('sound').setAttribute('aria-pressed', save.sound);
+    $('sound').onclick = () => { save.sound = !save.sound; store(); paintSound(); };
+    paintSound();
+    window.addEventListener('resize', () => { if (!$('map').hidden) drawBraid(); });
+    drawMap();
+  </script>
+</body>
+</html>
