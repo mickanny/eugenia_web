@@ -1,0 +1,761 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>小美人魚數學闖關（小一數學）</title>
+  <style>
+    :root {
+      --deep: #0c3350;
+      --ink: #12324a;
+      --foam: #fffdf6;
+      --coral: #f4743b;
+      --coral-edge: #b94a17;
+      --gold: #ffcf5c;
+      --weed: #1f7a68;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { background: var(--deep); }
+    body {
+      min-height: 100vh;
+      min-height: 100dvh;
+      color: var(--ink);
+      font-family: 'BiauKai', 'DFKai-SB', 'PingFang TC', 'Microsoft JhengHei', 'Noto Sans TC', sans-serif;
+      font-weight: 700;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+      overflow-x: hidden;
+    }
+    button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action: manipulation; }
+    button:focus-visible, a:focus-visible { outline: 5px solid var(--gold); outline-offset: 3px; }
+    [hidden] { display: none !important; }
+    .defs { position: absolute; width: 0; height: 0; }
+
+    /* 直排注音：和首頁相同的排法 */
+    .zy { display: inline-flex; align-items: center; vertical-align: middle; margin: 0 0.06em; line-height: 1; }
+    .zy-side { display: flex; align-items: center; font-size: 0.38em; margin-left: 0.15em; }
+    .zy-body { display: flex; flex-direction: column; align-items: center; line-height: 1.02; }
+    .zy-tone { width: 0.6em; font-size: 1.6em; line-height: 1; }
+    .zy-light { height: 0.5em; line-height: 0.8; }
+    .phrase { display: inline-block; max-width: 100%; }
+
+    .top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .pill {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      min-height: 48px; min-width: 48px; padding: 4px 16px;
+      border-radius: 999px; background: var(--foam); color: var(--ink);
+      font-size: 1.1rem; text-decoration: none; white-space: nowrap;
+      box-shadow: 0 4px 0 rgba(6, 30, 48, 0.35);
+    }
+    .pill:active { transform: translateY(3px); box-shadow: 0 1px 0 rgba(6, 30, 48, 0.35); }
+    .pill.round { padding: 0; font-size: 1.35rem; }
+
+    /* ---- 海中地圖：最下面是海底，往上游到海面 ---- */
+    #map {
+      min-height: 100vh; min-height: 100dvh;
+      padding: 14px 16px 28px;
+      background: linear-gradient(#ffd9a8 0, #ffeccb 150px, #7fd3da 152px, #3fa9bd 34%, #1b6f93 64%, #0c3350 100%);
+    }
+    .wrap { max-width: 620px; margin: 0 auto; }
+    #map h1 { text-align: center; font-size: clamp(1.45rem, 6.6vw, 2.3rem); line-height: 1.5; margin-top: 8px; }
+    .path { list-style: none; margin-top: 26px; display: grid; gap: 14px; }
+    .stop { display: grid; grid-template-columns: 96px minmax(0, 1fr); align-items: center; gap: 10px; min-height: 104px; }
+    .stop:nth-child(even) { grid-template-columns: minmax(0, 1fr) 96px; }
+    .stop:nth-child(even) .here { order: 2; }
+    .here svg { display: block; width: 96px; height: 112px; animation: bob 3.2s ease-in-out infinite; }
+    .gate {
+      display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 4px 14px;
+      width: 100%; min-height: 96px; padding: 10px 16px; text-align: left;
+      border-radius: 26px; background: var(--foam); box-shadow: 0 6px 0 #0a2b43;
+      transition: transform 0.12s, box-shadow 0.12s;
+    }
+    .gate:active { transform: translateY(5px); box-shadow: 0 1px 0 #0a2b43; }
+    .gate.next { background: var(--gold); }
+    .gate[disabled] { background: #cfe6ea; cursor: default; }
+    .gate .no {
+      display: grid; place-items: center; width: 52px; height: 52px; border-radius: 50%;
+      background: var(--weed); color: #fff; font-size: 1.7rem; font-family: ui-rounded, 'Arial Rounded MT Bold', Arial, sans-serif;
+    }
+    .gate .name { display: block; font-size: clamp(1.15rem, 5.2vw, 1.5rem); line-height: 1.5; }
+    .shells { display: flex; gap: 5px; margin-top: 2px; }
+    .shells svg { width: 26px; height: 26px; color: var(--coral); }
+    .shells svg.off { color: #b9cdd3; }
+    .grown {
+      margin-top: 26px; padding: 14px 16px; border-radius: 18px; background: #0a2b43; color: #e4f3f6;
+      font-family: 'PingFang TC', 'Microsoft JhengHei', 'Noto Sans TC', sans-serif; font-weight: 500; font-size: 1rem; line-height: 1.65;
+    }
+    .grown b { color: var(--gold); }
+    .books { display: flex; gap: 8px; margin: 10px 0; }
+    .books button { flex: 1; min-height: 46px; border-radius: 12px; background: #1b5273; color: #fff; font-weight: 700; }
+    .books button[aria-pressed='true'] { background: var(--gold); color: var(--ink); }
+
+    /* ---- 答題 ---- */
+    #play {
+      min-height: 100vh; min-height: 100dvh;
+      display: flex; flex-direction: column; gap: 12px;
+      padding: 12px 14px 20px;
+      background: linear-gradient(var(--sea1, #3fa9bd), var(--sea2, #0c3350));
+      position: relative;
+    }
+    #play > * { width: 100%; max-width: 820px; margin-left: auto; margin-right: auto; }
+    .trail { display: flex; flex: 1; justify-content: center; gap: clamp(3px, 1vw, 8px); }
+    .trail i { width: clamp(14px, 4.4vw, 24px); aspect-ratio: 1; border-radius: 50%; border: 2px solid rgba(255, 255, 255, 0.75); }
+    .trail i.on { border-color: #fff; background: radial-gradient(circle at 35% 30%, #fff 0 18%, #ffe9c9 45%, #f3c9a4); }
+    .ask { display: grid; grid-template-columns: clamp(76px, 20vw, 120px) minmax(0, 1fr); align-items: center; gap: 8px; }
+    .ask svg { display: block; width: 100%; aspect-ratio: 200 / 235; }
+    .ask svg.yay { animation: leap 0.7s ease-out; }
+    .bubble {
+      padding: 12px 10px 12px 16px; border-radius: 26px; background: var(--foam);
+      font-size: clamp(1.25rem, 5.4vw, 1.8rem); line-height: 1.65;
+    }
+    .who { display: grid; justify-items: center; gap: 2px; }
+    .stage {
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px;
+      min-height: 130px; padding: 16px 12px; border-radius: 26px; background: #e3f5f5;
+    }
+    .stage:empty { display: none; }
+    .sum { font-size: clamp(2.6rem, 13vw, 4rem); line-height: 1.15; font-family: ui-rounded, 'Arial Rounded MT Bold', Arial, sans-serif; white-space: nowrap; }
+    .sum .box { display: inline-grid; place-items: center; min-width: 1.25em; height: 1.15em; padding: 0 0.1em; border: 4px dashed var(--coral); border-radius: 0.25em; color: var(--coral-edge); }
+    .sum .box.done { border-style: solid; background: #fff; }
+    .groups { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 12px 26px; }
+    .group { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; max-width: calc(5 * clamp(38px, 11vw, 52px) + 20px); }
+    .thing { width: clamp(38px, 11vw, 52px); height: clamp(38px, 11vw, 52px); }
+    .thing.gone { opacity: 0.35; }
+    .goneBox { border: 3px dashed #7ba7b5; border-radius: 18px; padding: 4px 6px; }
+    .rows { display: grid; gap: 8px; }
+    .rows div { display: flex; gap: 2px; }
+    .rows .thing { width: clamp(26px, 7.6vw, 46px); height: clamp(26px, 7.6vw, 46px); }
+    .rows .thing.extra { background: var(--gold); border-radius: 10px; }
+    .strings { display: grid; gap: 8px; }
+    .strings div { display: flex; align-items: center; width: max-content; border-radius: 99px; padding: 3px 5px; }
+    .strings .ten { background: #a9dbe0; }
+    .strings .thing { width: clamp(22px, 6.9vw, 38px); height: clamp(22px, 6.9vw, 38px); }
+    .strings b { margin-left: 8px; font-size: 1.3rem; }
+    .line { display: flex; gap: clamp(5px, 1.6vw, 12px); }
+    .line span { display: grid; place-items: center; width: clamp(52px, 15.5vw, 84px); aspect-ratio: 1; border-radius: 50%; background: #fff; border: 3px solid #7cc4cf; font-size: clamp(1.4rem, 7vw, 2.2rem); font-family: Arial, sans-serif; }
+    .line span.q { border: 4px dashed var(--coral); color: var(--coral-edge); }
+    .line.pat { flex-wrap: wrap; justify-content: center; }
+    .line.pat span { width: clamp(40px, 12vw, 66px); background: none; border: 0; border-radius: 12px; }
+    .line.pat span.q { border: 4px dashed var(--coral); }
+    .line.pat svg { width: 100%; height: 100%; }
+    .big { font-size: 84px; line-height: 1.1; }
+    .bigshape { width: 130px; height: 130px; }
+    .clock { width: min(56vw, 230px); height: auto; }
+    .hand { transition: transform 0.45s ease-out; transform-origin: 100px 100px; }
+
+    .answers { display: grid; gap: 12px; }
+    .answers.num { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .answers.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .answers.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .answers.row { display: flex; justify-content: center; gap: 4px; background: #e3f5f5; border-radius: 26px; padding: 26px 6px; }
+    .answers.grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .opt {
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+      min-height: 76px; padding: 8px; border-radius: 22px; background: var(--foam);
+      box-shadow: 0 6px 0 #0a2b43; font-size: clamp(1.3rem, 5.6vw, 1.8rem); line-height: 1.45;
+      transition: transform 0.1s, box-shadow 0.1s;
+    }
+    .opt:active { transform: translateY(5px); box-shadow: 0 1px 0 #0a2b43; }
+    .num .opt, .opt .eq { font-size: clamp(1.9rem, 9vw, 2.7rem); font-family: ui-rounded, 'Arial Rounded MT Bold', Arial, sans-serif; white-space: nowrap; }
+    .opt .eq { font-size: clamp(1.6rem, 7.6vw, 2.4rem); }
+    .opt .pic { font-size: 54px; line-height: 1.15; }
+    .opt svg { width: 100%; max-width: 72px; height: auto; aspect-ratio: 1; }
+    .row .opt { flex: 1 1 0; max-width: 76px; min-width: 0; min-height: 64px; padding: 2px; border-radius: 14px; box-shadow: none; background: none; }
+    .opt.no { opacity: 0.4; animation: shake 0.4s; }
+    .opt.yes { background: var(--gold); opacity: 1; }
+    .opt[disabled] { cursor: default; }
+
+    .note { padding: 12px 18px; border-radius: 22px; background: var(--foam); font-size: clamp(1.1rem, 4.8vw, 1.45rem); line-height: 1.7; text-align: center; }
+    .note.good { background: #fff0c2; }
+    .go {
+      display: block; width: 100%; min-height: 66px; padding: 8px 22px; border-radius: 24px;
+      background: var(--coral); color: #2b0f02; box-shadow: 0 6px 0 var(--coral-edge); font-size: clamp(1.35rem, 5.6vw, 1.7rem); line-height: 1.5;
+    }
+    .go:active { transform: translateY(5px); box-shadow: 0 1px 0 var(--coral-edge); }
+
+    /* ---- 過關 ---- */
+    #end { min-height: 100vh; min-height: 100dvh; padding: 24px 18px; display: grid; align-content: center; justify-items: center; gap: 16px; text-align: center; background: linear-gradient(#ffd9a8, #ffeccb 32%, #7fd3da 32.2%, #1b6f93); }
+    #end > * { max-width: 520px; }
+    #end .winner { width: 180px; height: 212px; }
+    #end h2 { font-size: clamp(1.5rem, 7vw, 2.2rem); line-height: 1.6; padding: 8px 24px; border-radius: 26px; background: var(--foam); }
+    #end .shells svg { width: 64px; height: 64px; }
+    #end .shells svg.off { color: #9fc3cb; }
+    #end .again { width: 100%; padding: 14px 18px; border-radius: 22px; background: var(--foam); line-height: 1.8; font-size: 1.2rem; }
+    #end .again ul { list-style: none; display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 10px; }
+    #end .again li { padding: 2px 14px; border-radius: 12px; background: #e3f5f5; }
+
+    @keyframes bob { 50% { transform: translateY(-8px); } }
+    @keyframes leap { 40% { transform: translateY(-22px) rotate(-6deg); } }
+    @keyframes shake { 25% { transform: translateX(-7px); } 60% { transform: translateX(7px); } }
+    @media (min-width: 700px) {
+      .thing { width: 58px; height: 58px; }
+      .group { max-width: 312px; }
+      .answers.two.four { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      * { animation: none !important; transition: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <svg class="defs" aria-hidden="true">
+    <symbol id="mermaid" viewBox="0 0 200 235">
+      <path d="M62 62c-22 26-34 70-20 104 10-12 16-18 26-24 20 10 46 10 66 0 8 8 14 14 22 26 14-38 6-82-16-108z" fill="#2c2350"/>
+      <path d="M74 138c-4 32 4 52 26 64 12 6 24 6 36 0 6-3 8-8 6-12-16 4-22-6-20-18 2-12 6-22 6-34z" fill="#f4913b"/>
+      <path d="M134 196c8-16 24-24 44-22-4 10-8 16-16 20 10 4 16 10 18 22-20 4-38-4-46-20z" fill="#ffcf5c"/>
+      <path d="M82 152q8 8 16 0 8 8 16 0M82 168q8 8 16 0 8 8 16 0M92 184q8 8 16 0" fill="none" stroke="#c9601c" stroke-width="3" stroke-linecap="round"/>
+      <path d="M78 106c-16 8-24 20-28 34M122 106c14-4 26-12 34-28" fill="none" stroke="#f6c9a3" stroke-width="13" stroke-linecap="round"/>
+      <path d="M78 98h44c4 14 6 28 6 42q-28 12-54 0c0-14 0-28 4-42z" fill="#2f9e8a"/>
+      <path d="M74 134q26 12 54 0v9q-28 12-54 0z" fill="#ffcf5c"/>
+      <path d="M92 88h16v12q-8 8-16 0z" fill="#e9b48b"/>
+      <ellipse cx="100" cy="60" rx="38" ry="35" fill="#f6c9a3"/>
+      <path d="M60 64C56 26 78 10 102 12c28 2 44 24 38 54-8-6-14-14-18-24-14 10-36 12-50 8-4 4-8 8-12 14z" fill="#2c2350"/>
+      <circle cx="86" cy="64" r="4.6" fill="#1c1838"/><circle cx="116" cy="64" r="4.6" fill="#1c1838"/>
+      <circle cx="77" cy="75" r="6" fill="#f29a80" opacity=".6"/><circle cx="125" cy="75" r="6" fill="#f29a80" opacity=".6"/>
+      <path d="M93 76q8 9 16 0" fill="none" stroke="#a63c2b" stroke-width="3.4" stroke-linecap="round"/>
+      <path d="M134 18l4 9 10 1-7 7 2 10-9-5-9 5 2-10-7-7 10-1z" fill="#f4743b"/>
+    </symbol>
+    <symbol id="fish" viewBox="0 0 60 60"><path d="M42 30l14-13q-4 13 0 26z" fill="currentColor"/><ellipse cx="26" cy="30" rx="22" ry="15" fill="currentColor"/><path d="M26 16q9 14 0 28" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="3.5"/><circle cx="14" cy="26" r="4" fill="#fff"/><circle cx="13" cy="26" r="2" fill="#12324a"/></symbol>
+    <symbol id="shell" viewBox="0 0 60 60"><path d="M30 52C8 46 2 26 12 14c4-5 9-4 11-1 3-6 11-6 14 0 2-3 7-4 11 1 10 12 4 32-18 38z" fill="currentColor"/><path d="M30 48L16 20M30 48V16M30 48l14-28" stroke="#fff" stroke-opacity=".7" stroke-width="3" stroke-linecap="round"/><rect x="23" y="47" width="14" height="8" rx="4" fill="currentColor"/></symbol>
+    <symbol id="star" viewBox="0 0 60 60"><path d="M30 7l7 15 16 2-12 11 3 17-14-8-14 8 3-17L7 24l16-2z" fill="currentColor" stroke="currentColor" stroke-width="6" stroke-linejoin="round"/><circle cx="25" cy="30" r="2.4" fill="#12324a"/><circle cx="35" cy="30" r="2.4" fill="#12324a"/></symbol>
+    <symbol id="pearl" viewBox="0 0 60 60"><circle cx="30" cy="30" r="22" fill="#fff" stroke="currentColor" stroke-width="5"/><circle cx="23" cy="22" r="6" fill="currentColor" opacity=".35"/></symbol>
+    <symbol id="crab" viewBox="0 0 60 60"><path d="M14 30L7 18M46 30l7-12M16 42l-9 6M44 42l9 6M20 46l-5 8M40 46l5 8" stroke="currentColor" stroke-width="5" stroke-linecap="round"/><circle cx="8" cy="14" r="7" fill="currentColor"/><circle cx="52" cy="14" r="7" fill="currentColor"/><ellipse cx="30" cy="36" rx="19" ry="14" fill="currentColor"/><circle cx="24" cy="31" r="4" fill="#fff"/><circle cx="36" cy="31" r="4" fill="#fff"/><circle cx="24" cy="31" r="2" fill="#12324a"/><circle cx="36" cy="31" r="2" fill="#12324a"/></symbol>
+    <symbol id="circle" viewBox="0 0 60 60"><circle cx="30" cy="30" r="25" fill="currentColor"/></symbol>
+    <symbol id="triangle" viewBox="0 0 60 60"><path d="M30 6l27 47H3z" fill="currentColor"/></symbol>
+    <symbol id="square" viewBox="0 0 60 60"><path d="M8 8h44v44H8z" fill="currentColor"/></symbol>
+    <symbol id="rect" viewBox="0 0 60 60"><path d="M3 16h54v28H3z" fill="currentColor"/></symbol>
+    <symbol id="ball" viewBox="0 0 60 60"><circle cx="30" cy="30" r="25" fill="currentColor"/><path d="M5 30q25 12 50 0" fill="none" stroke="#12324a" stroke-opacity=".35" stroke-width="2.5"/><ellipse cx="21" cy="18" rx="7" ry="5" fill="#fff" opacity=".6"/></symbol>
+    <symbol id="cylinder" viewBox="0 0 60 60"><path d="M11 14v32c0 11 38 11 38 0V14z" fill="currentColor"/><ellipse cx="30" cy="14" rx="19" ry="8" fill="currentColor"/><ellipse cx="30" cy="14" rx="19" ry="8" fill="#fff" opacity=".5"/></symbol>
+    <symbol id="cube" viewBox="0 0 60 60"><path d="M6 20h34v34H6z" fill="currentColor"/><path d="M6 20L18 7h36L40 20z" fill="currentColor"/><path d="M6 20L18 7h36L40 20z" fill="#fff" opacity=".5"/><path d="M40 20L54 7v33L40 54z" fill="currentColor"/><path d="M40 20L54 7v33L40 54z" fill="#12324a" opacity=".25"/></symbol>
+    <symbol id="cuboid" viewBox="0 0 60 60"><path d="M2 28h44v20H2z" fill="currentColor"/><path d="M2 28l12-12h44L46 28z" fill="currentColor"/><path d="M2 28l12-12h44L46 28z" fill="#fff" opacity=".5"/><path d="M46 28l12-12v20L46 48z" fill="currentColor"/><path d="M46 28l12-12v20L46 48z" fill="#12324a" opacity=".25"/></symbol>
+  </svg>
+
+  <main id="map">
+    <div class="wrap">
+      <div class="top">
+        <a class="pill" href="index.html" aria-label="回首頁">🏠 <span data-t="回首頁"></span></a>
+        <button class="pill round" data-sound></button>
+      </div>
+      <h1 data-t="陪小美人魚|游向海面"></h1>
+      <ol class="path" id="path"></ol>
+      <section class="grown">
+        <b>給家長：</b><span id="bookNote"></span>
+        <div class="books" id="books" role="group" aria-label="課本版本"></div>
+        單元依 115 學年度公開的課程計畫整理，請對照課本目錄再選。
+      </section>
+    </div>
+  </main>
+
+  <main id="play" hidden>
+    <div class="top">
+      <button class="pill round" id="back" aria-label="回地圖">🗺️</button>
+      <div class="trail" id="trail" role="img"></div>
+      <button class="pill round" data-sound></button>
+    </div>
+    <div class="ask">
+      <div class="who">
+        <svg id="hero" aria-hidden="true"><use href="#mermaid"/></svg>
+        <button class="pill round" id="say" aria-label="再聽一次題目">📢</button>
+      </div>
+      <div class="bubble"><p id="text"></p></div>
+    </div>
+    <div class="stage" id="stage"></div>
+    <div class="answers" id="answers"></div>
+    <div class="note" id="note" aria-live="polite" hidden></div>
+    <button class="go" id="next" data-t="往前游" hidden></button>
+  </main>
+
+  <main id="end" hidden>
+    <svg class="winner" aria-hidden="true"><use href="#mermaid"/></svg>
+    <h2 id="endTitle"></h2>
+    <div class="shells" id="endShells" role="img"></div>
+    <div class="again" id="again" hidden></div>
+    <button class="go" id="endGo"></button>
+    <button class="pill" id="endRetry" data-t="再玩這關"></button>
+  </main>
+
+  <script src="mermaid-questions.js"></script>
+  <script>
+    const $ = id => document.getElementById(id);
+    const rnd = (min, max) => min + Math.floor(Math.random() * (max - min + 1));
+    const pick = list => list[rnd(0, list.length - 1)];
+    const shuffle = list => {
+      const a = [...list];
+      for (let i = a.length - 1; i > 0; i--) { const j = rnd(0, i); [a[i], a[j]] = [a[j], a[i]]; }
+      return a;
+    };
+    const times = (n, fn) => Array.from({ length: n }, (_, i) => fn(i)).join('');
+
+    /* ---------- 注音 ---------- */
+    const ZY = {};
+    for (const [, char, sound] of MERMAID.zhuyin.matchAll(/([\u4e00-\u9fff])([ㄅ-ㄩˊˇˋ˙]+)/g)) ZY[char] = sound;
+    const WORDS = Object.entries(MERMAID.words).map(([word, z]) => [word, z.split(' ')]);
+
+    function charHtml(char, zy) {
+      if (!zy) return char;
+      const tone = (zy.match(/[ˊˇˋ]/) || [''])[0];
+      const light = zy.includes('˙') ? '<span class="zy-light">˙</span>' : '';
+      const body = [...zy.replace(/[ˊˇˋ˙]/g, '')].map(s => `<span>${s}</span>`).join('');
+      return `<span class="zy">${char}<span class="zy-side"><span class="zy-body">${light}${body}</span><span class="zy-tone">${tone}</span></span></span>`;
+    }
+    const plain = text => text.replace(/\|/g, '');
+    function zhuyin(text) {
+      const html = text.split('|').map(part => {
+        let out = '';
+        for (let i = 0; i < part.length;) {
+          const word = WORDS.find(([w]) => part.startsWith(w, i));
+          if (word) {
+            out += [...word[0]].map((c, k) => charHtml(c, word[1][k])).join('');
+            i += word[0].length;
+          } else {
+            out += charHtml(part[i], ZY[part[i]]);
+            i++;
+          }
+        }
+        return `<span class="phrase">${out}</span>`;
+      }).join('');
+      return `<span role="img" aria-label="${plain(text)}">${html}</span>`;
+    }
+    document.querySelectorAll('[data-t]').forEach(el => { el.innerHTML = zhuyin(el.dataset.t); });
+
+    /* ---------- 進度（只存在這台裝置） ---------- */
+    const SAVE = 'mermaid-math';
+    let state = { book: null, shells: {}, sound: true };
+    try { Object.assign(state, JSON.parse(localStorage.getItem(SAVE)) || {}); } catch (e) { /* 讀不到就從頭開始 */ }
+    const save = () => { try { localStorage.setItem(SAVE, JSON.stringify(state)); } catch (e) { /* 無痕模式也能玩 */ } };
+    const bookId = () => (MERMAID.books[state.book] ? state.book : MERMAID.defaultBook);
+    const units = () => MERMAID.books[bookId()].units;
+    const finalKey = () => 'final-' + bookId();
+
+    /* ---------- 聲音 ---------- */
+    let audio;
+    function tone(notes) {
+      if (!state.sound) return;
+      try {
+        audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+        audio.resume();
+        notes.forEach(([freq, at, len]) => {
+          const osc = audio.createOscillator(), gain = audio.createGain(), t = audio.currentTime + at;
+          osc.type = 'sine';
+          osc.frequency.value = freq;
+          gain.gain.setValueAtTime(0.0001, t);
+          gain.gain.exponentialRampToValueAtTime(0.2, t + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.0001, t + len);
+          osc.connect(gain).connect(audio.destination);
+          osc.start(t);
+          osc.stop(t + len);
+        });
+      } catch (e) { /* 沒有聲音也能玩 */ }
+    }
+    const hush = () => { if ('speechSynthesis' in window) speechSynthesis.cancel(); };
+    function speak(text) {
+      if (!state.sound || !('speechSynthesis' in window)) return;
+      hush();
+      const u = new SpeechSynthesisUtterance(plain(text).replace(/\+/g, '加').replace(/−/g, '減').replace(/=/g, '等於'));
+      u.lang = 'zh-TW';
+      u.rate = 0.85;
+      speechSynthesis.speak(u);
+    }
+    function paintSound() {
+      document.querySelectorAll('[data-sound]').forEach(b => {
+        b.textContent = state.sound ? '🔊' : '🔇';
+        b.setAttribute('aria-label', state.sound ? '關掉聲音' : '打開聲音');
+      });
+    }
+    document.querySelectorAll('[data-sound]').forEach(b => {
+      b.onclick = () => { state.sound = !state.sound; if (!state.sound) hush(); save(); paintSound(); };
+    });
+
+    /* ---------- 畫圖 ---------- */
+    const COLOR = { fish: '#e2563a', shell: '#d9608c', star: '#ef8a1d', pearl: '#7a8fc9', crab: '#d8432f' };
+    const icon = (id, color, cls = 'thing') => `<svg class="${cls}" style="color:${color || COLOR[id]}" aria-hidden="true"><use href="#${id}"/></svg>`;
+    const group = (n, id, color, cls) => `<div class="group">${times(n, () => icon(id, color, cls))}</div>`;
+    const BLUE = '#2b7fc0';
+    const sum = (left, answer) => `<div class="sum">${left} = <span class="box${answer === undefined ? '' : ' done'}">${answer === undefined ? '？' : answer}</span></div>`;
+    const joinPic = (a, b, id = 'pearl') => `<div class="groups">${a ? group(a, id) : ''}${b ? group(b, id, id === 'fish' ? '#d99a00' : BLUE) : ''}</div>`;
+    const takePic = (a, b, id = 'pearl') => `<div class="groups">${a - b ? group(a - b, id) : ''}${b ? `<div class="goneBox">${group(b, id, null, 'thing gone')}</div>` : ''}</div>`;
+    const comparePic = (a, b, mark) => `<div class="rows"><div>${times(a, i => icon('star', null, mark && i >= b ? 'thing extra' : 'thing'))}</div><div>${times(b, () => icon('crab'))}</div></div>`;
+    const strings = (n, mark) => `<div class="strings">${times(Math.ceil(n / 10), r => {
+      const k = Math.min(10, n - r * 10);
+      return `<div class="${k === 10 ? 'ten' : ''}">${times(k, () => icon('pearl', k === 10 ? BLUE : '#c8553d'))}${mark ? `<b>${k}</b>` : ''}</div>`;
+    })}</div>`;
+
+    // t 以半小時為單位，t = 7 就是 3 點半
+    const hourOf = t => ((Math.floor(t / 2) + 11) % 12 + 12) % 12 + 1;
+    const clockText = t => `${hourOf(t)}點${t % 2 ? '半' : '鐘'}`;
+    const clockPic = t => `<svg class="clock" viewBox="0 0 200 200" role="img" aria-label="時鐘">
+      <circle cx="100" cy="100" r="94" fill="#fff" stroke="#1f7a68" stroke-width="9"/>
+      ${times(60, i => `<path d="M100 12v${i % 5 ? 4 : 9}" stroke="#12324a" stroke-width="${i % 5 ? 1.4 : 3}" transform="rotate(${i * 6} 100 100)"/>`)}
+      ${times(12, i => { const a = (i + 1) * Math.PI / 6; return `<text x="${100 + 67 * Math.sin(a)}" y="${100 - 67 * Math.cos(a) + 7}" text-anchor="middle" font-size="20" font-weight="700" font-family="Arial, sans-serif" fill="#12324a">${i + 1}</text>`; })}
+      <path class="hand" data-hand="hour" d="M100 108V64" stroke="#e2563a" stroke-width="10" stroke-linecap="round" style="transform:rotate(${t * 15}deg)"/>
+      <path class="hand" data-hand="minute" d="M100 112V47" stroke="#2b7fc0" stroke-width="6" stroke-linecap="round" style="transform:rotate(${t * 180}deg)"/>
+      <circle cx="100" cy="100" r="7" fill="#12324a"/></svg>`;
+
+    /* ---------- 選項 ---------- */
+    function numbers(answer, max, extra = []) {
+      const near = shuffle([answer - 1, answer + 1, answer - 2, answer + 2]);
+      const pool = [...extra, ...near, ...shuffle(Array.from({ length: max + 1 }, (_, i) => i))];
+      const wrong = [...new Set(pool)].filter(n => n !== answer && n >= 0 && n <= max).slice(0, 3);
+      return { layout: 'num', options: [answer, ...wrong].sort((x, y) => x - y).map(n => ({ html: n, ok: n === answer })) };
+    }
+    const words = (answer, others) => ({
+      layout: 'two four',
+      options: shuffle([answer, ...others]).map(w => ({ html: zhuyin(w), ok: w === answer }))
+    });
+    const fill = (text, a, b) => text.replace('{a}', a).replace('{b}', b);
+    const addPair = () => { const s = rnd(3, 10), a = rnd(1, s - 1); return [a, s - a]; };
+    const subPair = () => { const a = rnd(3, 10); return [a, rnd(1, a - 1)]; };
+
+    const FLAT = { circle: '圓形', triangle: '三角形', square: '正方形', rect: '長方形' };
+    const SOLID = { ball: '球', cylinder: '圓柱', cube: '正方體', cuboid: '長方體' };
+    const PAINT = ['#e2563a', '#2b7fc0', '#1f8f6b', '#c98500', '#8a4fb0'];
+
+    /* ---------- 題型 ----------
+       text 題目、stage 圖、options 選項、hint 答錯時的提示、help 答錯時換上的圖、
+       done 答對後的圖、recap 過關後列給孩子複習的文字 */
+    const TYPES = {
+      addStory() {
+        const [a, b] = addPair(), s = pick(MERMAID.addStories);
+        return { key: s.text + a + b, text: fill(s.text, a, b), stage: joinPic(a, b, s.item), ...numbers(a + b, 10),
+          hint: '把兩邊合起來，|數數看。', done: joinPic(a, b, s.item) + sum(`${a} + ${b}`, a + b), recap: `${a} + ${b} = ${a + b}` };
+      },
+      addPlain() {
+        const [a, b] = addPair();
+        return plus(a, b);
+      },
+      addZero() {
+        const n = rnd(1, 9);
+        return { ...plus(...pick([[n, 0], [0, n]])), hint: '0就是沒有。|加0，|數量沒有變。' };
+      },
+      addSwap() {
+        let [a, b] = addPair();
+        while (a === b) [a, b] = addPair();
+        const wrong = shuffle([[a + 1, b], [a, b + 1], [a + 1, b + 1], [a - 1, b]]).slice(0, 3)
+          .filter(([x, y]) => !(x === b && y === a));
+        return { key: 'swap' + a + b, text: `哪個算式|和${a} + ${b}|答案相同？`, stage: joinPic(a, b), layout: 'two',
+          options: shuffle([[b, a, true], ...wrong]).map(([x, y, ok]) => ({ html: `<span class="eq">${x} + ${y}</span>`, ok: !!ok })),
+          hint: '兩邊換位置，|合起來|數量沒有變。', done: joinPic(b, a) + sum(`${b} + ${a}`, a + b), recap: `${a} + ${b} = ${b} + ${a}` };
+      },
+      subStory() {
+        const [a, b] = subPair(), s = pick(MERMAID.subStories);
+        return { key: s.text + a + b, text: fill(s.text, a, b), stage: takePic(a, b, s.item), ...numbers(a - b, 10, [b]),
+          hint: '看看沒有走掉的，|數數看。', done: takePic(a, b, s.item) + sum(`${a} − ${b}`, a - b), recap: `${a} − ${b} = ${a - b}` };
+      },
+      subCompare() {
+        const [a, b] = subPair();
+        return { key: 'cmp' + a + b, text: '海星|比螃蟹|多幾隻？', stage: comparePic(a, b), ...numbers(a - b, 10, [a, b]),
+          hint: '看黃色格子裡的|海星有幾隻。', help: comparePic(a, b, true),
+          done: comparePic(a, b, true) + sum(`${a} − ${b}`, a - b), recap: `${a} − ${b} = ${a - b}` };
+      },
+      subPlain() {
+        const [a, b] = subPair();
+        return minus(a, b);
+      },
+      subZero() {
+        const n = rnd(1, 9);
+        const all = Math.random() < 0.5;
+        return { ...minus(n, all ? n : 0), hint: all ? '全部都用掉，|就沒有了。' : '減0|就是沒有用掉。' };
+      },
+      chooseSign() {
+        const s = pick(MERMAID.signStories), [a, b] = s.sign === '+' ? addPair() : subPair();
+        const [x, y] = [Math.max(a, b), Math.min(a, b)];
+        if (x === y) return TYPES.chooseSign();
+        return { key: s.text + x + y, text: fill(s.text, x, y), stage: `<div class="sum">${x} <span class="box">？</span> ${y}</div>`, layout: 'two',
+          options: ['+', '−'].map(sign => ({ html: `<span class="eq">${x} ${sign} ${y}</span>${zhuyin(sign === '+' ? '加法' : '減法')}`, ok: sign === s.sign })),
+          hint: '合起來用加法，|剩下和比多少|用減法。', done: sum(`${x} ${s.sign} ${y}`, s.sign === '+' ? x + y : x - y),
+          recap: `${x} ${s.sign} ${y} = ${s.sign === '+' ? x + y : x - y}` };
+      },
+
+      count() {
+        const n = rnd(11, 30);
+        return { key: 'count' + n, text: '有幾顆珍珠？', stage: strings(n), ...numbers(n, 30, [n + 10, n - 10].filter(x => x > 10).slice(0, 1)),
+          hint: '藍色的|10顆排成串，|再接著數。', help: strings(n, true), done: strings(n, true) + `<div class="sum">${n}</div>`, recap: `${n}顆` };
+      },
+      sequence() {
+        const down = Math.random() < 0.3, start = rnd(down ? 14 : 8, down ? 30 : 26), hole = rnd(1, 3);
+        const list = Array.from({ length: 5 }, (_, i) => down ? start - i : start + i), n = list[hole];
+        const row = shown => `<div class="line">${list.map((v, i) => i === hole ? `<span class="q">${shown ? v : '？'}</span>` : `<span>${v}</span>`).join('')}</div>`;
+        return { key: 'seq' + list, text: '空格裡|要填多少？', stage: row(), ...numbers(n, 30),
+          hint: down ? '看看前面的數，|每次少1。' : '看看前面的數，|每次多1。', done: row(true), recap: list.join('、') };
+      },
+      neighbor() {
+        const more = Math.random() < 0.5, n = more ? rnd(10, 29) : rnd(11, 30), ans = more ? n + 1 : n - 1;
+        const text = `比${n}|${more ? '多' : '少'}1的數|是多少？`;
+        return { key: text, text, stage: strings(n, true), ...numbers(ans, 30, [more ? n - 1 : n + 1]),
+          hint: more ? '再加1顆|就是答案。' : '用掉1顆|就是答案。', done: strings(ans, true) + `<div class="sum">${ans}</div>`, recap: `${n}${more ? '多' : '少'}1是${ans}` };
+      },
+      compare() {
+        const a = rnd(9, 30);
+        let b = rnd(9, 30);
+        // 有時出個位和十位對調的數，例如 12 和 21
+        if (Math.random() < 0.3) return comparePair(12, 21);
+        while (b === a) b = rnd(9, 30);
+        return comparePair(a, b);
+      },
+      ordinal() {
+        const total = 8, n = rnd(2, 7), left = Math.random() < 0.6;
+        const index = left ? n - 1 : total - n;
+        return { key: 'ord' + n + left, text: `從${left ? '左' : '右'}邊數，|第${n}條魚|是哪條？`, stage: '', layout: 'row',
+          options: Array.from({ length: total }, (_, i) => ({ html: icon('fish', PAINT[i % 5], ''), ok: i === index, say: `左邊數來第${i + 1}條` })),
+          hint: `${left ? '左' : '右'}邊的魚|是第1條，|接著數。`, recap: `${left ? '左' : '右'}邊數第${n}條` };
+      },
+
+      readHour: () => readClock(rnd(1, 12) * 2),
+      readHalf: () => readClock(rnd(1, 12) * 2 + 1),
+      setClock() {
+        const target = rnd(4, 24), text = clockText(target);
+        return { key: 'set' + target, kind: 'clock', target, start: target + pick([-4, -3, -2, 2, 3, 4]),
+          text: `請把時鐘|撥到${text}`, hint: target % 2 ? '半點的時候，|長針指著6。' : '幾點鐘的時候，|長針指著12。', recap: text };
+      },
+      hourLater() {
+        const t = rnd(1, 12) * 2, later = Math.random() < 0.5, ans = later ? t + 2 : t - 2;
+        return { key: 'later' + t + later, text: `看看時鐘，|${later ? '1小時後' : '1小時前'}|是幾點鐘？`, stage: clockPic(t),
+          ...words(clockText(ans), [clockText(t), clockText(later ? t - 2 : t + 2), clockText(ans + 1)]),
+          hint: later ? '短針往後|走1格。' : '短針往回|走1格。', done: clockPic(ans), recap: `${clockText(t)}的1小時${later ? '後' : '前'}是${clockText(ans)}` };
+      },
+      whichFirst() {
+        const e = pick(MERMAID.events);
+        return pictures('first' + e.first[1], '哪個在先？', e.first, e.then, '想想看，|要先有哪個？', `先${plain(e.first[1])}，後${plain(e.then[1])}`);
+      },
+      whichLonger() {
+        const d = pick(MERMAID.durations);
+        return pictures('long' + d.longer[1], '哪件事|花的時間|比較久？', d.longer, d.shorter, '想想看，|哪件事|很快就做完？', `${plain(d.longer[1])}比較久`);
+      },
+      dayPart() {
+        const d = pick(MERMAID.dayParts);
+        return { key: d.text, text: `${d.text}，|是什麼時候？`, stage: `<div class="big">${d.icon}</div>`,
+          layout: 'two four', options: ['上午', '中午', '下午', '晚上'].map(w => ({ html: zhuyin(w), ok: w === d.answer })),
+          hint: '先上午，|再中午，|下午過後|是晚上。', recap: `${plain(d.text)}：${d.answer}` };
+      },
+
+      shapeName() {
+        const id = pick(Object.keys(FLAT));
+        return { key: 'name' + id, text: '這是什麼形狀？', stage: icon(id, pick(PAINT), 'bigshape'),
+          ...words(FLAT[id], Object.values(FLAT).filter(n => n !== FLAT[id])),
+          hint: '數數看|有幾個角，|邊長不長？', recap: FLAT[id] };
+      },
+      findShapes() {
+        const id = pick(Object.keys(FLAT)), others = Object.keys(FLAT).filter(k => k !== id), n = rnd(2, 4);
+        const ids = shuffle([...Array(n).fill(id), ...Array.from({ length: 8 - n }, (_, i) => others[i % 3])]);
+        return { key: 'find' + id, kind: 'find', text: `把${FLAT[id]}|全部找出來`, stage: '', layout: 'grid',
+          options: ids.map(k => ({ html: icon(k, pick(PAINT), ''), ok: k === id, say: FLAT[k] })),
+          hint: { circle: '圓形沒有角。', triangle: '三角形|有3個角。', square: '正方形的|4個邊|都等長。', rect: '長方形|有2個長邊，|2個短邊。' }[id],
+          recap: `找${FLAT[id]}` };
+      },
+      solidName() {
+        const id = pick(Object.keys(SOLID));
+        return { key: 'solid' + id, text: `哪個是${SOLID[id]}？`, stage: '', layout: 'two four',
+          options: shuffle(Object.keys(SOLID)).map(k => ({ html: icon(k, pick(PAINT), ''), ok: k === id, say: SOLID[k] })),
+          hint: { ball: '球|全部都是曲面。', cylinder: '圓柱的|上面和下面|是圓形。', cube: '正方體的面|都是正方形。', cuboid: '長方體|有長長的邊。' }[id], recap: SOLID[id] };
+      },
+      solidFace() {
+        const flat = Math.random() < 0.5, ok = flat ? pick(['cube', 'cuboid']) : pick(['ball', 'cylinder']);
+        const no = flat ? ['ball', 'cylinder'] : ['cube', 'cuboid'];
+        return { key: 'face' + flat, text: flat ? '哪個全部|都是平面？' : '哪個有曲面？', stage: '', layout: 'two',
+          options: shuffle([ok, pick(no)]).map(k => ({ html: icon(k, pick(PAINT), ''), ok: k === ok, say: SOLID[k] })),
+          hint: '平面平平的，|曲面會滾。', recap: flat ? '平面' : '曲面' };
+      },
+      pattern() {
+        const [a, b, c] = shuffle(Object.keys(FLAT)), unit = pick([[a, b], [a, a, b], [a, b, c]]);
+        const paint = { circle: PAINT[0], triangle: PAINT[1], square: PAINT[2], rect: PAINT[3] };
+        const len = unit.length === 2 ? 5 : 7, ans = unit[len % unit.length];
+        const row = shown => `<div class="line pat">${times(len, i => `<span>${icon(unit[i % unit.length], paint[unit[i % unit.length]], '')}</span>`)}<span class="q">${shown ? icon(ans, paint[ans], '') : '？'}</span></div>`;
+        return { key: 'pat' + unit, text: '接下來|是哪個？', stage: row(), layout: 'three',
+          options: shuffle([a, b, c]).map(k => ({ html: icon(k, paint[k], ''), ok: k === ans, say: FLAT[k] })),
+          hint: '從左邊看，|哪些形狀|排了又排？', done: row(true), recap: '形狀的順序' };
+      }
+    };
+
+    function plus(a, b) {
+      return { key: `${a}+${b}`, text: `${a} + ${b}|是多少？`, stage: sum(`${a} + ${b}`), ...numbers(a + b, 10),
+        hint: '把兩邊合起來，|數數看。', help: sum(`${a} + ${b}`) + joinPic(a, b), done: sum(`${a} + ${b}`, a + b), recap: `${a} + ${b} = ${a + b}` };
+    }
+    function minus(a, b) {
+      return { key: `${a}-${b}`, text: `${a} − ${b}|是多少？`, stage: sum(`${a} − ${b}`), ...numbers(a - b, 10, a + b <= 10 && b ? [a + b] : []),
+        hint: '格子裡的用掉了，|數剩下的。', help: sum(`${a} − ${b}`) + takePic(a, b), done: sum(`${a} − ${b}`, a - b), recap: `${a} − ${b} = ${a - b}` };
+    }
+    function comparePair(a, b) {
+      const big = Math.random() < 0.6, ans = big ? Math.max(a, b) : Math.min(a, b);
+      return { key: 'big' + [a, b].sort() + big, text: `哪個數|比較${big ? '大' : '小'}？`, stage: '', layout: 'num two',
+        options: shuffle([a, b]).map(n => ({ html: n, ok: n === ans })), hint: '看看哪邊的|珍珠比較多。',
+        help: strings(Math.min(a, b), true) + strings(Math.max(a, b), true), recap: `${Math.max(a, b)}比${Math.min(a, b)}大` };
+    }
+    function readClock(t) {
+      const h = hourOf(t), next = clockText(t + 2), prev = clockText(t - 2);
+      // 常見的錯：把長針指的數字當成幾點，或弄錯整點和半點
+      const swap = t % 2 ? '6點半' : '12點鐘';
+      const wrong = [...new Set([swap, clockText(t + 1), clockText(t - 1), next, prev])].filter(w => w !== clockText(t)).slice(0, 3);
+      return { key: 'clock' + t % 24, text: '現在是幾點？', stage: clockPic(t), ...words(clockText(t), wrong),
+        hint: t % 2 ? `長針指著6|是半點，|短針過了${h}。` : '長針指著12，|看短針|指著幾。', recap: clockText(t) };
+    }
+    function pictures(key, text, ok, no, hint, recap) {
+      return { key, text, stage: '', layout: 'two', hint, recap,
+        options: shuffle([[...ok, true], [...no, false]]).map(([pic, name, good]) => ({ html: `<span class="pic">${pic}</span>${zhuyin(name)}`, ok: good })) };
+    }
+
+    /* ---------- 流程 ---------- */
+    let run = null;
+
+    function show(id) {
+      ['map', 'play', 'end'].forEach(k => { $(k).hidden = k !== id; });
+      scrollTo(0, 0);
+    }
+    const shellRow = n => times(3, i => `<svg class="${i < n ? '' : 'off'}" aria-hidden="true"><use href="#shell"/></svg>`);
+
+    function drawMap() {
+      const list = units(), next = list.findIndex(u => !state.shells[u.level]);
+      const stops = list.map((u, i) => ({ ...u, i, got: state.shells[u.level] || 0, open: true }));
+      stops.push({ level: 'final', title: '去海面|看太陽', i: 4, got: state.shells[finalKey()] || 0, open: next < 0 });
+      const at = next < 0 ? 4 : next;
+      $('path').innerHTML = stops.reverse().map(s => `<li class="stop">
+        <div class="here">${s.i === at ? '<svg aria-hidden="true"><use href="#mermaid"/></svg>' : ''}</div>
+        <button class="gate ${s.i === at ? 'next' : ''}" data-i="${s.i}" ${s.open ? '' : 'disabled'}
+          aria-label="${s.no ? `第${s.no}單元，` : ''}${plain(s.title)}，${s.open ? `${s.got}個貝殼` : '前面四關都完成後打開'}">
+          <span class="no">${s.no || (s.open ? '☀️' : '🔒')}</span>
+          <span><span class="name">${zhuyin(s.title)}</span><span class="shells">${shellRow(s.got)}</span></span>
+        </button></li>`).join('');
+      $('path').querySelectorAll('.gate').forEach(b => { b.onclick = () => start(+b.dataset.i); });
+
+      const book = MERMAID.books[bookId()];
+      $('bookNote').textContent = state.book ? `目前是${book.label}版第六～九單元。` : `目前暫用${book.label}版第六～九單元，請選孩子的課本版本。`;
+      $('books').innerHTML = Object.entries(MERMAID.books).map(([id, b]) => `<button data-book="${id}" aria-pressed="${id === state.book}">${b.label}</button>`).join('');
+      $('books').querySelectorAll('button').forEach(b => { b.onclick = () => { state.book = b.dataset.book; save(); drawMap(); }; });
+    }
+    function openMap() {
+      hush();
+      drawMap();
+      show('map');
+      const here = document.querySelector('.gate.next');
+      if (here) here.scrollIntoView({ block: 'center' });
+    }
+
+    function unitTypes(u) {
+      const types = [...MERMAID.levels[u.level]];
+      (u.extra || []).forEach((t, i) => { types[types.length - 1 - i] = t; });
+      return types;
+    }
+    function start(i) {
+      const u = units()[i];
+      // 最後一關從四個單元輪流抽題
+      const types = u ? unitTypes(u) : shuffle(Array.from({ length: MERMAID.finalCount }, (_, k) => pick(unitTypes(units()[k % 4]))));
+      const seen = new Set();
+      const questions = types.map(type => {
+        let q = TYPES[type]();
+        for (let n = 0; n < 40 && seen.has(q.key); n++) q = TYPES[type]();
+        seen.add(q.key);
+        return q;
+      });
+      run = { i, questions, at: 0, first: 0, missed: [] };
+      const sea = [['#1b6f93', '#0c3350'], ['#2585a6', '#114a6c'], ['#3fa9bd', '#1b6f93'], ['#5dbfca', '#2585a6'], ['#ffd9a8', '#3fa9bd']][i];
+      $('play').style.setProperty('--sea1', sea[0]);
+      $('play').style.setProperty('--sea2', sea[1]);
+      show('play');
+      ask();
+    }
+
+    function ask() {
+      const q = run.questions[run.at];
+      run.wrong = false;
+      run.over = false;
+      $('trail').innerHTML = run.questions.map((_, k) => `<i class="${k < run.at ? 'on' : ''}"></i>`).join('');
+      $('trail').setAttribute('aria-label', `第${run.at + 1}題，共${run.questions.length}題`);
+      $('text').innerHTML = zhuyin(q.text);
+      $('note').hidden = true;
+      $('next').hidden = true;
+      $('hero').classList.remove('yay');
+      const box = $('answers');
+      if (q.kind === 'clock') {
+        let t = q.start;
+        $('stage').innerHTML = clockPic(t);
+        box.className = 'answers two';
+        box.innerHTML = `<button class="opt" data-step="-1">↺ ${zhuyin('往回撥')}</button><button class="opt" data-step="1">↻ ${zhuyin('往前撥')}</button><button class="go" style="grid-column:1/-1">${zhuyin('撥好了')}</button>`;
+        box.querySelectorAll('[data-step]').forEach(b => {
+          b.onclick = () => {
+            if (run.over) return;
+            t += +b.dataset.step;
+            $('stage').querySelector('[data-hand=hour]').style.transform = `rotate(${t * 15}deg)`;
+            $('stage').querySelector('[data-hand=minute]').style.transform = `rotate(${t * 180}deg)`;
+          };
+        });
+        box.querySelector('.go').onclick = () => {
+          if (run.over) return;
+          if ((t - q.target) % 24 === 0) { box.innerHTML = ''; right(q); } else wrong(q);
+        };
+      } else {
+        $('stage').innerHTML = q.stage;
+        box.className = 'answers ' + q.layout;
+        box.innerHTML = q.options.map(o => `<button class="opt"${o.say ? ` aria-label="${o.say}"` : ''}>${o.html}</button>`).join('');
+        [...box.children].forEach((b, k) => { b.onclick = () => choose(q, q.options[k], b); });
+      }
+      speak(q.text);
+    }
+
+    function choose(q, option, button) {
+      if (run.over || button.disabled) return;
+      button.disabled = true;
+      if (!option.ok) {
+        button.classList.add('no');
+        wrong(q);
+        return;
+      }
+      button.classList.add('yes');
+      const left = q.kind === 'find' && q.options.some((o, k) => o.ok && !$('answers').children[k].disabled);
+      if (left) { tone([[660, 0, 0.15]]); return; }
+      right(q);
+    }
+
+    function wrong(q) {
+      run.wrong = true;
+      tone([[260, 0, 0.18], [220, 0.14, 0.25]]);
+      if (q.help) $('stage').innerHTML = q.help;
+      $('note').className = 'note';
+      $('note').innerHTML = zhuyin(q.hint);
+      $('note').hidden = false;
+      speak(q.hint);
+    }
+
+    function right(q) {
+      run.over = true;
+      hush();
+      if (run.wrong) run.missed.push(q.recap); else run.first++;
+      tone([[523, 0, 0.18], [659, 0.1, 0.18], [784, 0.2, 0.35]]);
+      $('trail').children[run.at].classList.add('on');
+      $('hero').classList.add('yay');
+      if (q.done) $('stage').innerHTML = q.done;
+      [...$('answers').children].forEach(b => { b.disabled = true; });
+      $('note').className = 'note good';
+      $('note').innerHTML = zhuyin(run.wrong ? '答對了！' : '答對了！|好棒！');
+      $('note').hidden = false;
+      $('next').hidden = false;
+      $('next').focus({ preventScroll: true });
+      $('next').scrollIntoView({ block: 'nearest' });
+    }
+
+    $('next').onclick = () => { if (++run.at < run.questions.length) { ask(); scrollTo(0, 0); } else finish(); };
+    $('say').onclick = () => speak(run.questions[run.at].text);
+    $('back').onclick = openMap;
+
+    function finish() {
+      const u = units()[run.i], key = u ? u.level : finalKey(), rate = run.first / run.questions.length;
+      const got = rate >= 0.85 ? 3 : rate >= 0.6 ? 2 : 1;
+      state.shells[key] = Math.max(state.shells[key] || 0, got);
+      save();
+      $('endTitle').innerHTML = zhuyin(u ? '闖關成功！' : '游到海面了！|太陽出來了！');
+      $('endShells').innerHTML = shellRow(got);
+      $('endShells').setAttribute('aria-label', `得到${got}個貝殼`);
+      $('again').hidden = !run.missed.length;
+      $('again').innerHTML = `<p>${zhuyin('這些再看看：')}</p><ul>${[...new Set(run.missed)].map(r => `<li>${zhuyin(r.replace(/，|：/g, m => m + '|'))}</li>`).join('')}</ul>`;
+      $('endGo').innerHTML = zhuyin(u ? '往上游' : '回地圖');
+      show('end');
+      tone([[523, 0, 0.2], [659, 0.15, 0.2], [784, 0.3, 0.2], [1047, 0.45, 0.6]]);
+      speak($('endTitle').firstChild.getAttribute('aria-label'));
+    }
+    $('endGo').onclick = openMap;
+    $('endRetry').onclick = () => start(run.i);
+
+    paintSound();
+    openMap();
+  </script>
+</body>
+</html>
