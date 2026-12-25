@@ -497,6 +497,7 @@
 
   <script>
     function switchMode(mode) {
+      if (isProcessingAnswer) return; // 動畫進行中先不切換，避免跳題
       currentMode = mode;
       document.getElementById('nav-quiz').className = mode === 'quiz' 
         ? "flex-1 py-2 px-1 rounded-xl font-black text-sm sm:text-base border-2 border-pink-500 bg-pink-500 text-white shadow-sm transition hover:scale-105 active:scale-95"
@@ -698,12 +699,16 @@
 
     function nextWordOrOpponent() {
       currentWordIndex++;
-      if (currentWordIndex >= questionsDeck.length) {
+      const isRoundDone = currentWordIndex >= questionsDeck.length;
+      if (isRoundDone) {
         questionsDeck = [...WORDS].sort(() => Math.random() - 0.5);
         currentWordIndex = 0;
-        setBattleMessage(`🎉 恭喜完成一輪練習！綿綿泡芙等級提升！新的挑戰來了！`);
       }
       spawnNewOpponent();
+      if (isRoundDone) {
+        // 要在新對手出場訊息之後顯示，才不會被蓋掉
+        setBattleMessage(`🎉 恭喜完成一輪練習！綿綿泡芙等級提升！新的挑戰來了！`);
+      }
       renderQuestion();
     }
 
